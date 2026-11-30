@@ -4,7 +4,7 @@ import type { SettingsManager } from "./settings-manager.ts";
 import { isInstallTelemetryEnabled } from "./telemetry.ts";
 
 /**
- * How pi's requests identify it to providers: a detailed `User-Agent` with pi's version, and VEGA app attribution
+ * How pion's requests identify it to providers: a detailed `User-Agent` with pion's version, and VEGA app attribution
  * while install telemetry is enabled.
  */
 export function getClientIdentity(settingsManager: SettingsManager): ClientIdentity {

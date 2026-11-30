@@ -78,7 +78,7 @@ These variables are read by Pion itself:
 
 | Variable | Description |
 |----------|-------------|
-| `PION_CODING_AGENT_DIR` | Override the config directory; default is `~/.pion/agent` |
+| `PION_CODING_AGENT_DIR` | Override the config directory; default is `~/.pion/agent`; overridden by `--agent-dir` |
 | `PION_CODING_AGENT_SESSION_DIR` | Override session storage; overridden by `--session-dir` |
 | `PION_PACKAGE_DIR` | Override the package directory, useful for Nix/Guix store paths |
 | `PION_OFFLINE` | Disable automatic network activity, including model catalog refreshes |
@@ -105,6 +105,7 @@ These variables are read by Pion itself:
 | `PION_CLIPBOARD_OSC52` | Set to `1` to also send copied text to the terminal with OSC 52 after the local clipboard write, as Pion does over SSH. Use it when a remote client reaches Pion without SSH variables, such as a multiplexer attached from another machine or a remote IDE daemon |
 | `PION_HYPERLINKS` | Override OSC 8 hyperlink detection with `1`, `0`, or `auto` |
 | `PION_PROGRAM_STATUS` | Override OSC 7501 program status detection: `1` always reports, `0` never reports; otherwise Pion reports only after the terminal confirms support. See [Terminal setup](terminal-setup.md#program-status) |
+| `OSC7577_TOKEN` | Set by terminals that support OSC 7577 program resume, not by you. Pion reports how to resume the session and removes the variable from the environment of every process it starts. See [Terminal setup](terminal-setup.md#program-resume) |
 | `PION_IMAGE_PROTOCOL` | Override inline image detection with `kitty`, `iterm2`, `none`, or `auto` |
 | `PION_TRUE_COLOR` | Override truecolor detection with `1`, `0`, or `auto` |
 | `PION_TUI_ESC_TIMEOUT` | How long to wait after a lone ESC before treating it as Escape, in milliseconds; defaults to `100` over SSH and `10` otherwise. Increase if Alt-key input is misread as Escape |

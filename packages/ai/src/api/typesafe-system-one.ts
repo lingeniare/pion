@@ -16,7 +16,6 @@ import { classifySystemOne, type SystemOneTransport } from "./system-one-shared.
 const transport: SystemOneTransport = {
 	api: "typesafe-system-one",
 	label: "System One API",
-	// OpenRouter by provider ID, which survives baseUrl overrides, or by host, which covers regional endpoints.
 	detectCompat: (model) =>
 		isOpenRouterModel(model)
 			? { imageInput: "state-image-urls", sendImageOptInHeader: false }
