@@ -1,167 +1,125 @@
-import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import type { AssistantMessage } from "@earendil-works/pi-ai";
-import { describe, expect, it, vi } from "vitest";
-import planModeExtension from "../examples/extensions/plan-mode/index.ts";
-import type { ExtensionAPI, ExtensionContext } from "../src/core/extensions/index.ts";
+import { describe, expect, it } from "vitest";
+import type { ExtensionAPI, ExtensionContext, ToolInfo } from "../src/core/extensions/types.ts";
+import { createPlanModeExtension } from "../src/extensions/plan-mode/index.ts";
 
-type CommandHandler = (args: string, ctx: ExtensionContext) => Promise<void> | void;
-type AgentEndHandler = (
-	event: { type: "agent_end"; messages: AgentMessage[] },
+type ToolCallHandler = (
+	event: {
+		type: "tool_call";
+		toolCallId: string;
+		toolName: string;
+		input: Record<string, unknown>;
+	},
 	ctx: ExtensionContext,
-) => Promise<void> | void;
+) => Promise<{ block?: boolean; reason?: string } | undefined>;
 
-function createAssistantMessage(text: string): AssistantMessage {
-	return {
-		role: "assistant",
-		content: [{ type: "text", text }],
-		api: "anthropic-messages",
-		provider: "anthropic",
-		model: "mock",
-		usage: {
-			input: 0,
-			output: 0,
-			cacheRead: 0,
-			cacheWrite: 0,
-			totalTokens: 0,
-			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+function createFakePi(tools: Partial<ToolInfo>[] = []) {
+	const handlers = new Map<string, ToolCallHandler[]>();
+	const commands = new Map<string, (args: string, ctx: ExtensionContext) => Promise<void>>();
+	let activeTools: string[] = ["read", "bash", "edit", "write"];
+
+	const pi = {
+		registerFlag: () => {},
+		registerCommand: (name: string, options: { handler: (args: string, ctx: ExtensionContext) => Promise<void> }) => {
+			commands.set(name, options.handler);
 		},
-		stopReason: "stop",
-		timestamp: Date.now(),
-	};
-}
-
-function setup(options: { activeTools?: string[]; selectChoice?: string; editorText?: string } = {}) {
-	let activeTools = options.activeTools ?? ["read", "bash", "edit", "write"];
-	const commands = new Map<string, CommandHandler>();
-	let agentEndHandler: AgentEndHandler | undefined;
-
-	const sendMessage = vi.fn<ExtensionAPI["sendMessage"]>();
-	const sendUserMessage = vi.fn<ExtensionAPI["sendUserMessage"]>();
-	const setActiveTools = vi.fn<ExtensionAPI["setActiveTools"]>((toolNames) => {
-		activeTools = [...toolNames];
-	});
-	const appendEntry = vi.fn<ExtensionAPI["appendEntry"]>();
-
-	const api = {
-		registerFlag: vi.fn(),
-		registerCommand(name: string, command: { handler: CommandHandler }) {
-			commands.set(name, command.handler);
+		registerShortcut: () => {},
+		on: (event: string, handler: ToolCallHandler) => {
+			handlers.set(event, [...(handlers.get(event) ?? []), handler]);
 		},
-		registerShortcut: vi.fn(),
-		on(event: string, handler: unknown) {
-			if (event === "agent_end") agentEndHandler = handler as AgentEndHandler;
+		getFlag: () => false,
+		getActiveTools: () => activeTools,
+		setActiveTools: (names: string[]) => {
+			activeTools = names;
 		},
-		getFlag: vi.fn(() => false),
-		getActiveTools: vi.fn(() => [...activeTools]),
-		setActiveTools,
-		sendMessage,
-		sendUserMessage,
-		appendEntry,
+		getAllTools: () => tools as ToolInfo[],
+		appendEntry: () => {},
+		sendMessage: () => {},
+		sendUserMessage: () => {},
 	} as unknown as ExtensionAPI;
 
-	planModeExtension(api);
-
-	const ctx = {
-		hasUI: true,
-		ui: {
-			notify: vi.fn(),
-			select: vi.fn(async () => options.selectChoice),
-			editor: vi.fn(async () => options.editorText),
-			setStatus: vi.fn(),
-			setWidget: vi.fn(),
-			theme: {
-				fg: (_name: string, text: string) => text,
-				strikethrough: (text: string) => text,
-			},
-		},
-		sessionManager: { getEntries: () => [] },
-		isIdle: () => false,
-		hasPendingMessages: () => false,
-	} as unknown as ExtensionContext;
-
-	async function runCommand(name: string): Promise<void> {
-		const command = commands.get(name);
-		if (!command) throw new Error(`Missing command: ${name}`);
-		await command("", ctx);
-	}
-
-	async function triggerAgentEnd(text: string): Promise<void> {
-		if (!agentEndHandler) throw new Error("Missing agent_end handler");
-		await agentEndHandler({ type: "agent_end", messages: [createAssistantMessage(text)] }, ctx);
-	}
-
-	return {
-		activeTools: () => activeTools,
-		appendEntry,
-		ctx,
-		runCommand,
-		sendMessage,
-		sendUserMessage,
-		setActiveTools,
-		triggerAgentEnd,
-	};
+	return { pi, handlers, commands, getActiveTools: () => activeTools };
 }
 
-describe("plan-mode example extension", () => {
-	it("preserves custom active tools while toggling plan mode", async () => {
-		const { activeTools, runCommand, setActiveTools } = setup({
-			activeTools: ["read", "bash", "edit", "write", "echo_tool"],
-		});
+function fakeCtx(): ExtensionContext {
+	return {
+		hasUI: true,
+		ui: {
+			setStatus: () => {},
+			setWidget: () => {},
+			notify: () => {},
+			theme: { fg: (_c: string, t: string) => t, strikethrough: (t: string) => t },
+		},
+		sessionManager: { getEntries: () => [] },
+	} as unknown as ExtensionContext;
+}
 
-		await runCommand("plan");
+function toolCallEvent(toolName: string, input: Record<string, unknown>) {
+	return { type: "tool_call" as const, toolCallId: "1", toolName, input };
+}
 
-		expect(activeTools()).toEqual(["read", "bash", "echo_tool", "grep", "find", "ls", "questionnaire"]);
-		expect(setActiveTools).toHaveBeenLastCalledWith([
-			"read",
-			"bash",
-			"echo_tool",
-			"grep",
-			"find",
-			"ls",
-			"questionnaire",
-		]);
+describe("plan-mode extension", () => {
+	it("blocks writes and destructive bash only while plan mode is on", async () => {
+		const { pi, handlers, commands } = createFakePi();
+		createPlanModeExtension()(pi);
+		const ctx = fakeCtx();
+		const toolCall = handlers.get("tool_call")?.[0];
+		expect(toolCall).toBeDefined();
+		if (!toolCall) throw new Error("no tool_call handler");
 
-		await runCommand("plan");
+		// Plan mode off: nothing is blocked.
+		expect(await toolCall(toolCallEvent("edit", {}), ctx)).toBeUndefined();
+		expect(await toolCall(toolCallEvent("bash", { command: "rm -rf /" }), ctx)).toBeUndefined();
 
-		expect(activeTools()).toEqual(["read", "bash", "edit", "write", "echo_tool"]);
-		expect(setActiveTools).toHaveBeenLastCalledWith(["read", "bash", "edit", "write", "echo_tool"]);
+		// Toggle plan mode on through the /plan command.
+		const plan = commands.get("plan");
+		if (!plan) throw new Error("no /plan command");
+		await plan("", ctx);
+
+		// Write tools are blocked and deactivated.
+		expect((await toolCall(toolCallEvent("edit", {}), ctx))?.block).toBe(true);
+		expect((await toolCall(toolCallEvent("write", {}), ctx))?.block).toBe(true);
+
+		// Destructive bash is blocked, read-only bash passes.
+		expect((await toolCall(toolCallEvent("bash", { command: "rm -rf /" }), ctx))?.block).toBe(true);
+		expect((await toolCall(toolCallEvent("bash", { command: "echo hi > out.txt" }), ctx))?.block).toBe(true);
+		expect(await toolCall(toolCallEvent("bash", { command: "git status" }), ctx)).toBeUndefined();
+
+		// Toggle off: everything passes again.
+		await plan("", ctx);
+		expect(await toolCall(toolCallEvent("edit", {}), ctx)).toBeUndefined();
+		expect(await toolCall(toolCallEvent("bash", { command: "rm -rf /" }), ctx)).toBeUndefined();
 	});
 
-	it("does not prompt when the assistant response contains no plan", async () => {
-		const { ctx, runCommand, sendMessage, triggerAgentEnd } = setup();
+	it("blocks tools annotated destructive in plan mode", async () => {
+		const tools: Partial<ToolInfo>[] = [
+			{ name: "mcp__deploy", annotations: { destructiveHint: true } },
+			{ name: "mcp__docs", annotations: { readOnlyHint: true } },
+		];
+		const { pi, handlers, commands } = createFakePi(tools);
+		createPlanModeExtension()(pi);
+		const ctx = fakeCtx();
+		const toolCall = handlers.get("tool_call")?.[0];
+		if (!toolCall) throw new Error("no tool_call handler");
 
-		await runCommand("plan");
-		await triggerAgentEnd("This file defines the command-line argument parser.");
+		const plan = commands.get("plan");
+		if (!plan) throw new Error("no /plan command");
+		await plan("", ctx);
 
-		expect(ctx.ui.select).not.toHaveBeenCalled();
-		expect(sendMessage).not.toHaveBeenCalled();
+		expect((await toolCall(toolCallEvent("mcp__deploy", {}), ctx))?.block).toBe(true);
+		expect(await toolCall(toolCallEvent("mcp__docs", {}), ctx)).toBeUndefined();
 	});
 
-	it("queues plan refinement as a follow-up user message", async () => {
-		const { runCommand, sendUserMessage, triggerAgentEnd } = setup({
-			selectChoice: "Refine the plan",
-			editorText: "Add a regression test.",
-		});
+	it("deactivates edit/write in the active tool list while preserving others", async () => {
+		const { pi, commands, getActiveTools } = createFakePi();
+		createPlanModeExtension()(pi);
+		const ctx = fakeCtx();
 
-		await runCommand("plan");
-		await triggerAgentEnd("Plan:\n1. Inspect the current implementation\n2. Add a regression test");
+		const plan = commands.get("plan");
+		if (!plan) throw new Error("no /plan command");
+		await plan("", ctx);
+		expect(getActiveTools()).toEqual(["read", "bash"]);
 
-		expect(sendUserMessage).toHaveBeenCalledWith("Add a regression test.", { deliverAs: "followUp" });
-	});
-
-	it("queues plan execution as a follow-up custom message", async () => {
-		const { activeTools, runCommand, sendMessage, triggerAgentEnd } = setup({
-			activeTools: ["read", "bash", "edit", "write", "echo_tool"],
-			selectChoice: "Execute the plan (track progress)",
-		});
-
-		await runCommand("plan");
-		await triggerAgentEnd("Plan:\n1. Inspect the current implementation\n2. Add a regression test");
-
-		expect(activeTools()).toEqual(["read", "bash", "edit", "write", "echo_tool"]);
-		expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ customType: "plan-mode-execute" }), {
-			triggerTurn: true,
-			deliverAs: "followUp",
-		});
+		await plan("", ctx);
+		expect(getActiveTools()).toEqual(["read", "bash", "edit", "write"]);
 	});
 });
