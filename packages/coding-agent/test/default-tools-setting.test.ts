@@ -34,7 +34,7 @@ describe("defaultTools setting", () => {
 		defaultTools: string[] | undefined,
 		options: ToolOptions = {},
 		extensionFactories: InlineExtension[] = [],
-		model: ReturnType<typeof getModel> = getModel("anthropic", "claude-sonnet-4-5"),
+		model: ReturnType<typeof getModel> = getModel("anthropic", "claude-sonnet-4-6"),
 	) {
 		const settingsManager = SettingsManager.inMemory(defaultTools === undefined ? {} : { defaultTools });
 		const resourceLoader = new DefaultResourceLoader({
@@ -83,7 +83,7 @@ describe("defaultTools setting", () => {
 	});
 
 	describe("provider default tools", () => {
-		const vegaModel = { ...getModel("anthropic", "claude-sonnet-4-5")!, provider: "vega" };
+		const vegaModel = { ...getModel("anthropic", "claude-sonnet-4-6")!, provider: "vega" };
 		const webExtensions = [createCodemodeExtension(), createWebExtension()];
 
 		it("enables the provider's extra tools for vega sessions", async () => {
@@ -268,7 +268,7 @@ describe("defaultTools setting", () => {
 				await createAgentSession({
 					cwd: tempDir,
 					agentDir,
-					model: getModel("anthropic", "claude-sonnet-4-5")!,
+					model: getModel("anthropic", "claude-sonnet-4-6")!,
 					settingsManager,
 					sessionManager: SessionManager.inMemory(tempDir),
 					resourceLoader,
@@ -390,7 +390,7 @@ describe("defaultTools setting", () => {
 				await createAgentSession({
 					cwd: tempDir,
 					agentDir,
-					model: getModel("anthropic", "claude-sonnet-4-5")!,
+					model: getModel("anthropic", "claude-sonnet-4-6")!,
 					settingsManager,
 					sessionManager,
 					resourceLoader,
@@ -501,7 +501,7 @@ describe("defaultTools setting", () => {
 		const { session } = await createAgentSessionFromServices({
 			services,
 			sessionManager: SessionManager.inMemory(tempDir),
-			model: getModel("anthropic", "claude-sonnet-4-5")!,
+			model: getModel("anthropic", "claude-sonnet-4-6")!,
 		});
 
 		expect(
