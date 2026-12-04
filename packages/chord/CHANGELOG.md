@@ -2,8 +2,6 @@
 
 ## [Unreleased]
 
-## [1.7.0] - 2026-11-22
-
 ### Breaking Changes
 
 - `TranslationIndex` has `own`, each namespace's declaration (`MessagesSource`) with its plugin: an index built by hand (a test) builds it with `composeTranslations` or adds `own`. `FacetHost` has `principalKey(principal, context)`: an object implementing a `FacetHost` passes the host's on. Preferences (`LocaleChoice`, `ThemeChoice`, `preferenceFacet`) key picks by the host's principal key, stored with `~` in front: every existing locale and theme pick resets once (it was stored under the principal's canonical JSON, which is never read again and ages out under the 10,000 bound) ([ERNDL-1320 Chord: render any plugin's message in a language, formatters kept per options, preferences keyed by the host's principal key](https://linear.app/earendil/issue/ERNDL-1320)).
