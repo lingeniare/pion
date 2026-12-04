@@ -943,8 +943,8 @@ after`,
 \[
 A=
 \begin{pmatrix}
-\pion & 0\\
-0 & \frac{1}{\pion}
+\pi & 0\\
+0 & \frac{1}{\pi}
 \end{pmatrix}.
 \]`,
 				0,

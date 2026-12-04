@@ -41,9 +41,16 @@ describe("sign-in URL copy key", () => {
 		expect(copyToClipboard).toHaveBeenCalledWith(URL);
 	});
 
-	test("login dialog ignores the copy key without an auth URL", () => {
+	test("login dialog copies the device verification URL", async () => {
 		const dialog = new LoginDialogComponent(tui, "test", () => {});
 		dialog.showDeviceCode({ userCode: "ABCD", verificationUri: "https://example.invalid/device" });
+		dialog.handleInput(CTRL_X);
+		await vi.waitFor(() => expect(copyToClipboard).toHaveBeenCalledWith("https://example.invalid/device"));
+	});
+
+	test("login dialog ignores the copy key without an auth URL", () => {
+		const dialog = new LoginDialogComponent(tui, "test", () => {});
+		dialog.showDeviceCode({ userCode: "ABCD", verificationUri: "device.invalid/code" });
 		dialog.handleInput(CTRL_X);
 		expect(copyToClipboard).not.toHaveBeenCalled();
 	});
