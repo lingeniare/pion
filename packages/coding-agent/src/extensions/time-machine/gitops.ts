@@ -64,7 +64,20 @@ async function gitInShadow(
 	args: string[],
 	timeoutMs?: number,
 ): Promise<{ ok: boolean; stdout: string; stderr: string }> {
-	return run([`--git-dir=${shadowDir}`, `--work-tree=${cwd}`, ...args], { cwd, timeoutMs });
+	// The shadow repo is internal: commit-tree needs an identity even when the
+	// user has no git user.name/user.email configured.
+	return run(
+		[
+			`--git-dir=${shadowDir}`,
+			`--work-tree=${cwd}`,
+			"-c",
+			"user.name=pion time-machine",
+			"-c",
+			"user.email=time-machine@localhost",
+			...args,
+		],
+		{ cwd, timeoutMs },
+	);
 }
 
 export async function gitAvailable(): Promise<boolean> {
