@@ -59,9 +59,11 @@ The format matches other MCP clients:
 }
 ```
 
+Add `"$schema": "https://pi.dev/schemas/mcp.schema.json"` to `mcp.json` for editor validation and completion. Pion keeps unknown fields at load time, so a mistyped field name changes behavior silently; the schema flags it in the editor.
+
 Stdio servers use `command`, `args`, `env`, and `cwd`. Relative `cwd` values resolve against the session directory. A leading `~/` in `command`, an argument, or `cwd` names the home directory.
 
-HTTP servers use `url`, `headers`, and `oauth` (see [Authenticate with OAuth](#authenticate-with-oauth)). The legacy SSE transport is not supported.
+HTTP servers use `url`, `headers`, `oauth` (see [Authenticate with OAuth](#authenticate-with-oauth)), and `auth` (see [Send a provider token instead of OAuth](#send-a-provider-token-instead-of-oauth)). The legacy SSE transport is not supported.
 
 Both server types support:
 
@@ -104,13 +106,13 @@ Stopping a stdio server closes its stdin, sends SIGTERM, then sends SIGKILL to i
 
 ### Protocol versions
 
-MCP `2026-07-28` is a stateless revision without the `initialize` handshake of earlier revisions. Pi starts every connection with `initialize`, as servers of earlier revisions expect, so they work as before. Servers that speak both revisions answer it and use the earlier one: older servers break on any request they do not know (Python servers before mcp 1.9.4 stop answering), so pi does not ask them whether they speak `2026-07-28` too.
+MCP `2026-07-28` is a stateless revision without the `initialize` handshake of earlier revisions. Pion starts every connection with `initialize`, as servers of earlier revisions expect, so they work as before. Servers that speak both revisions answer it and use the earlier one: older servers break on any request they do not know (Python servers before mcp 1.9.4 stop answering), so Pion does not ask them whether they speak `2026-07-28` too.
 
 A server that rejects `initialize` is asked with `server/discover` and spoken to with `2026-07-28`. A stdio server that exits after rejecting `initialize`, or refuses `server/discover` on that process, is started once more with `2026-07-28`.
 
 Set `"protocol": "2026-07-28"` to use the stateless revision with a server that speaks both.
 
-With `2026-07-28` servers, pi answers their requests for the workspace roots, and fails tool calls that ask for other input (elicitation or sampling), which pi does not support. Pi follows their tool list changes on a `subscriptions/listen` stream, which it reopens when it ends.
+With `2026-07-28` servers, Pion answers their requests for the workspace roots, and fails tool calls that ask for other input (elicitation or sampling), which Pion does not support. Pion follows their tool list changes on a `subscriptions/listen` stream, which it reopens when it ends.
 
 ## Migrate configuration from another client
 
@@ -141,7 +143,7 @@ Pion identifies itself to the authorization server with its Client ID Metadata D
 
 Credentials belong to a server name and URL. Servers with the same URL under different names, such as one per account, sign in separately; servers with the same name and URL in different `mcp.json` files share one sign-in.
 
-OAuth applies to HTTP servers without an `Authorization` header. For a server that does not support dynamic client registration, configure a registered client:
+OAuth applies to HTTP servers that configure neither an `Authorization` header nor `auth`. For a server that does not support dynamic client registration, configure a registered client:
 
 ```json
 {
@@ -198,6 +200,20 @@ Pion finds the authorization server through the server's protected resource meta
 ```
 
 Pion uses that document instead of discovery and trusts it as configured, so only point it at a document you trust. The URL must use HTTPS, except on `localhost`, `127.0.0.1`, or `[::1]`.
+
+### Send a provider token instead of OAuth
+
+For a server that accepts the credential of a Pion [provider](providers.md) — one you sign into with `/login` or configure a key for — set `auth` instead of configuring OAuth:
+
+```json
+{
+  "mcpServers": {
+    "internal": { "url": "https://mcp.example.com/mcp", "auth": { "provider": "mycompany" } }
+  }
+}
+```
+
+Pion sends the provider's current credential as a bearer `Authorization` header and looks it up again for each MCP call, so refreshed credentials apply without reconnecting. When the server answers 401, Pion reports that it needs `/login <provider>`. The credential goes to `url`: `auth` is therefore allowed only in the user-level `mcp.json`, so a project configuration cannot direct a stored credential to a URL it chooses, and `url` must use HTTPS, except on `localhost`, `127.0.0.1`, or `[::1]`.
 
 ## Control tool exposure
 

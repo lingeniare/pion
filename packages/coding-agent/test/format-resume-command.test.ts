@@ -1,6 +1,6 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { APP_NAME, CONFIG_DIR_NAME, ENV_AGENT_DIR } from "../src/config.ts";
 import type { SessionManager } from "../src/core/session-manager.ts";
@@ -35,6 +35,11 @@ function setStdoutIsTTY(value: boolean): void {
 	Object.defineProperty(process.stdout, "isTTY", { configurable: true, value });
 }
 
+function expectedShellToken(value: string): string {
+	if (value.length > 0 && !/[^a-zA-Z0-9_\-./~:@]/.test(value)) return value;
+	return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
 function createTempFile(): string {
 	const dir = mkdtempSync(join(tmpdir(), "pion-format-resume-command-"));
 	tempDirs.push(dir);
@@ -48,15 +53,16 @@ function createSessionManager(options: {
 	sessionFile?: string;
 	sessionId?: string;
 	sessionDir?: string;
-	usesDefaultSessionDir?: boolean;
+	customSessionDir?: string;
 	cwd?: string;
 }): SessionManager {
 	return {
 		isPersisted: () => options.persisted ?? true,
 		getSessionFile: () => options.sessionFile,
 		getSessionId: () => options.sessionId ?? "0197f6e4-4cf9-7f44-a2d8-f8f7f49ee9d3",
-		getSessionDir: () => options.sessionDir ?? "/tmp/pion-sessions",
-		usesDefaultSessionDir: () => options.usesDefaultSessionDir ?? true,
+		// By default the session file is in the session directory, as for sessions Pion created.
+		getSessionDir: () => options.sessionDir ?? (options.sessionFile && dirname(options.sessionFile)),
+		getCustomSessionDir: () => options.customSessionDir,
 		getCwd: () => options.cwd ?? process.cwd(),
 	} as unknown as SessionManager;
 }
@@ -76,8 +82,7 @@ describe("formatResumeCommand", () => {
 		const sessionManager = createSessionManager({
 			sessionFile,
 			sessionId: "test-session",
-			sessionDir: "/tmp/custom-pion-sessions",
-			usesDefaultSessionDir: false,
+			customSessionDir: "/tmp/custom-pion-sessions",
 		});
 
 		expect(formatResumeCommand(sessionManager)).toBe(
@@ -91,8 +96,7 @@ describe("formatResumeCommand", () => {
 		const sessionManager = createSessionManager({
 			sessionFile,
 			sessionId: "test-session",
-			sessionDir: "/tmp/custom pion sessions",
-			usesDefaultSessionDir: false,
+			customSessionDir: "/tmp/custom pion sessions",
 		});
 
 		expect(formatResumeCommand(sessionManager)).toBe(
@@ -106,8 +110,7 @@ describe("formatResumeCommand", () => {
 		const sessionManager = createSessionManager({
 			sessionFile,
 			sessionId: "test-session",
-			sessionDir: "/tmp/custom pion's sessions",
-			usesDefaultSessionDir: false,
+			customSessionDir: "/tmp/custom pion's sessions",
 		});
 
 		expect(formatResumeCommand(sessionManager)).toBe(
@@ -122,12 +125,11 @@ describe("formatResumeCommand", () => {
 		const sessionManager = createSessionManager({
 			sessionFile,
 			sessionId: "test-session",
-			sessionDir: "/tmp/custom-pi-agent/sessions",
-			usesDefaultSessionDir: false,
+			customSessionDir: "/tmp/custom-pi-agent/sessions",
 		});
 
 		expect(formatResumeCommand(sessionManager)).toBe(
-			`${APP_NAME} --agent-dir /tmp/custom-pi-agent --session-dir /tmp/custom-pi-agent/sessions --session test-session`,
+			`${APP_NAME} --agent-dir ${expectedShellToken(resolve("/tmp/custom-pi-agent"))} --session-dir /tmp/custom-pi-agent/sessions --session test-session`,
 		);
 	});
 
@@ -138,6 +140,14 @@ describe("formatResumeCommand", () => {
 		const sessionManager = createSessionManager({ sessionFile, sessionId: "test-session" });
 
 		expect(formatResumeCommand(sessionManager)).toBe(`${APP_NAME} --session test-session`);
+	});
+
+	it("resumes a session file outside the session directory by its path", () => {
+		setStdoutIsTTY(true);
+		const sessionFile = createTempFile();
+		const sessionManager = createSessionManager({ sessionFile, sessionDir: "/tmp/pi-sessions/--project--" });
+
+		expect(formatResumeCommand(sessionManager)).toBe(`${APP_NAME} --session ${expectedShellToken(sessionFile)}`);
 	});
 
 	it("returns undefined when stdout is not a TTY", () => {
