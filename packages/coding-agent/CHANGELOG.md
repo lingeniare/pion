@@ -9,13 +9,19 @@
 - Fixed HTML export dropping the `$` from the session cost and altering the embedded highlight.js, because `$$` and `$&` in inserted files were expanded as replacement patterns ([#12608](https://github.com/earendil-works/pi/issues/12608), [#12609](https://github.com/earendil-works/pi/pull/12609) by [@acmerfight](https://github.com/acmerfight))
 - Fixed codemode `models.classify()` and `models.generateImages()` not passing the current session ID
 - Fixed prefilled fields (the `/model <term>` and `/login <provider>` search, session rename, `/tree` labels, and extension input dialogs with an initial value) opening with the cursor before the text, so `/model son` followed by typing `net` searched `netson` ([#12676](https://github.com/earendil-works/pi/issues/12676), [#12677](https://github.com/earendil-works/pi/pull/12677) by [@acmerfight](https://github.com/acmerfight))
+- Fixed first login to VEGA waiting for its model catalog before selecting `openrouter/free` when available or opening the model picker.
 
 ### Added
 
+- Added Russian interface translations and a global language switch in `/settings`. Russian is the default.
 - Added the `plan-mode` built-in extension: `/plan` (or `--plan` at startup) switches to read-only exploration — write tools are disabled and bash is restricted to a read-only allowlist — while the model produces a numbered plan. The plan can then be executed with step progress tracked in a widget, edited as a document first, refined with feedback, or dismissed back into exploration. Disable with `-builtin:plan-mode`
 - Added the `permissions` built-in extension: a rules engine over tool calls configured by the `permissions` key in settings.json. Rules match a tool and subject (the command for bash/powershell, the path for file tools) and resolve to `allow`, `ask`, or `deny`; first match wins, unmatched calls fall to `defaultPolicy` (allow unless changed). `ask` confirms interactively with an "always allow in this session" choice, and resolves to `unattendedAsk` without a UI. With no user rules, a short built-in list asks only about irreversible high-blast-radius operations (`rm -rf` on rooty paths, `git push --force`, `git reset --hard`, disk/system destruction). `/permissions` shows the active configuration, `/permissions-reset` clears session decisions. This is an approval layer, not a security boundary. Disable with `-builtin:permissions`
 - Added the `time-machine` built-in extension: before every prompt the full worktree state is snapshotted into a shadow bare git repo under the agent directory (never touching the user's own git). `/rewind` picks a checkpoint, safety-snapshots the current state, restores the worktree, and navigates the conversation back to the prompt the checkpoint preceded — undoing an agent run atomically, code and conversation together. Snapshots exclude noise like node_modules and .git, so rewind is source-state rewind. Disable with `-builtin:time-machine`
 - Added MCP `2026-07-28`, the stateless revision. Pi still starts every connection with `initialize`, so existing servers work as before. Servers that reject `initialize` are spoken to with `2026-07-28`, and their tool list changes are followed with `subscriptions/listen`; a stdio server that exits or refuses `server/discover` after rejecting `initialize` is started once more. `"protocol": "2026-07-28"` in `mcp.json` uses it with servers that speak both revisions. See [Protocol versions](docs/mcp.md#protocol-versions). Based on [#12479](https://github.com/earendil-works/pi/pull/12479) by [@dmmulroy](https://github.com/dmmulroy) ([#10416](https://github.com/earendil-works/pi/issues/10416))
+
+### Changed
+
+- The startup header now spells out `PION` in pixel lettering and uses a compact wordmark in narrow terminals.
 
 ## [1.7.0] - 2026-11-27
 

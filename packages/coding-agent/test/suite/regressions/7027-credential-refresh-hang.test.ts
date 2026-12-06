@@ -132,27 +132,33 @@ describe("post-login model discovery", () => {
 		vi.restoreAllMocks();
 	});
 
-	async function startLogin() {
+	async function startLogin(providerId: "radius" | "vega" = "radius", cachedIds: string[] = []) {
 		harness = await createHarness();
 		vi.useFakeTimers();
 		const session = harness.session;
 		const model = harness.getModel();
 		const unknownModel = { ...model, id: "unknown", provider: "unknown", api: "unknown" };
 		const currentModel = vi.spyOn(session, "model", "get").mockReturnValue(unknownModel);
-		const availableModels = vi.spyOn(session.modelRuntime, "getAvailableSnapshot").mockReturnValue([]);
-		let finishRefresh = () => {};
+		const providerModels = (ids: string[]) => ids.map((id) => ({ ...model, provider: providerId, id }));
+		const availableModels = vi
+			.spyOn(session.modelRuntime, "getAvailableSnapshot")
+			.mockReturnValue(providerModels(cachedIds));
+		let finishRefresh = (_error?: Error) => {};
 		vi.spyOn(session.modelRuntime, "refresh").mockImplementation(
 			(options) =>
 				new Promise((resolve) => {
-					finishRefresh = () => resolve({ aborted: false, errors: new Map() });
+					finishRefresh = (error) =>
+						resolve({ aborted: false, errors: new Map(error ? [[providerId, error]] : []) });
 					options?.signal?.addEventListener("abort", () => resolve({ aborted: true, errors: new Map() }), {
 						once: true,
 					});
 				}),
 		);
 		const setModel = vi.spyOn(session, "setModel").mockResolvedValue();
+		const editor = {};
 		const context = {
 			session,
+			editor,
 			updateAvailableProviderCount: vi.fn(),
 			footer: { invalidate: vi.fn() },
 			updateEditorBorderColor: vi.fn(),
@@ -160,9 +166,11 @@ describe("post-login model discovery", () => {
 			showError: vi.fn(),
 			showWarning: vi.fn(),
 			maybeWarnAboutAnthropicSubscriptionAuth: vi.fn(),
+			showModelSelector: vi.fn(),
 			ui: { requestRender: vi.fn() },
+			renderer: { getFocusedComponent: vi.fn().mockReturnValue(editor) },
 		};
-		await complete.call(context, "radius", "Radius", "oauth", unknownModel);
+		await complete.call(context, providerId, providerId === "vega" ? "VEGA" : "Radius", "oauth", unknownModel);
 		expect(context.showStatus).toHaveBeenCalledWith(expect.stringContaining("Credentials saved"));
 		expect(context.showError).not.toHaveBeenCalled();
 		expect(setModel).not.toHaveBeenCalled();
@@ -171,9 +179,9 @@ describe("post-login model discovery", () => {
 			...context,
 			setModel,
 			currentModel,
-			async discover(ids: string[]) {
-				availableModels.mockReturnValue(ids.map((id) => ({ ...model, provider: "radius", id })));
-				finishRefresh();
+			async discover(ids: string[], error?: Error) {
+				availableModels.mockReturnValue(providerModels(ids));
+				finishRefresh(error);
 				await vi.advanceTimersByTimeAsync(0);
 			},
 		};
@@ -213,5 +221,55 @@ describe("post-login model discovery", () => {
 		expect(login.showWarning).toHaveBeenCalledWith(expect.stringContaining("timed out"));
 		expect(login.showError).toHaveBeenCalledWith(expect.stringContaining("no models are available"));
 		expect(login.setModel).not.toHaveBeenCalled();
+	});
+
+	it("selects VEGA's free model after refresh even when it is already cached", async () => {
+		const login = await startLogin("vega", ["openrouter/free"]);
+		await login.discover(["z-ai/glm-5.3-flash", "openrouter/free"]);
+		expect(login.setModel).toHaveBeenCalledWith(
+			expect.objectContaining({ provider: "vega", id: "openrouter/free" }),
+			{ persist: true },
+		);
+		expect(login.showModelSelector).not.toHaveBeenCalled();
+	});
+
+	it("opens the VEGA picker when the refreshed catalog omits the cached free model", async () => {
+		const login = await startLogin("vega", ["openrouter/free"]);
+		await login.discover(["anthropic/claude-opus-5.5"]);
+		expect(login.setModel).not.toHaveBeenCalled();
+		expect(login.showError).not.toHaveBeenCalled();
+		expect(login.showModelSelector).toHaveBeenCalledWith("vega/");
+	});
+
+	it("offers a command instead of replacing an open dialog", async () => {
+		const login = await startLogin("vega");
+		login.renderer.getFocusedComponent.mockReturnValue({});
+		await login.discover(["anthropic/claude-opus-5.5"]);
+		expect(login.showModelSelector).not.toHaveBeenCalled();
+		expect(login.showStatus).toHaveBeenCalledWith("Use /model vega/ to select a VEGA model.");
+	});
+
+	it("reports a successful VEGA refresh with no available chat models", async () => {
+		const login = await startLogin("vega");
+		await login.discover([]);
+		expect(login.setModel).not.toHaveBeenCalled();
+		expect(login.showError).toHaveBeenCalledWith(expect.stringContaining("no models are available"));
+		expect(login.showModelSelector).not.toHaveBeenCalled();
+	});
+
+	it("reports the VEGA refresh error and skips selection from the cache", async () => {
+		const login = await startLogin("vega", ["openrouter/free"]);
+		await login.discover(["openrouter/free"], new Error("VEGA model list request failed: 403"));
+		expect(login.showWarning).toHaveBeenCalledWith(expect.stringContaining("VEGA model list request failed: 403"));
+		expect(login.setModel).not.toHaveBeenCalled();
+		expect(login.showModelSelector).not.toHaveBeenCalled();
+	});
+
+	it("offers a retry after a VEGA refresh timeout without selecting a cached model", async () => {
+		const login = await startLogin("vega", ["openrouter/free"]);
+		await vi.advanceTimersByTimeAsync(15_000);
+		expect(login.showWarning).toHaveBeenCalledWith(expect.stringContaining("timed out. Use /model to retry."));
+		expect(login.setModel).not.toHaveBeenCalled();
+		expect(login.showModelSelector).not.toHaveBeenCalled();
 	});
 });

@@ -1,6 +1,7 @@
 {
 	"extends": "../../tsconfig.base.json",
 	"compilerOptions": {
+		"module": "Node18",
 		"outDir": "./dist",
 		"paths": {
 			"@earendil-works/pi-agent-core": ["../agent/dist/index.d.ts"],

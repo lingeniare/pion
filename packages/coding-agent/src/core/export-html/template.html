@@ -1,35 +1,35 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{LANG}}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Session Export</title>
+  <title data-i18n="html.title">Session Export</title>
   <style>
 {{CSS}}
   </style>
 </head>
 <body>
-  <button id="hamburger" title="Open sidebar"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><rect x="5" y="6" width="2" height="12"/><path d="M6 12h10c1 0 2 0 2-2V8"/></svg></button>
+  <button id="hamburger" data-i18n="html.sidebar" data-i18n-attribute="title" title="Open sidebar"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><rect x="5" y="6" width="2" height="12"/><path d="M6 12h10c1 0 2 0 2-2V8"/></svg></button>
   <div id="sidebar-overlay"></div>
   <div id="app">
     <aside id="sidebar">
       <div class="sidebar-header">
         <div class="sidebar-controls">
-          <input type="text" class="sidebar-search" id="tree-search" placeholder="Search...">
+          <input type="text" class="sidebar-search" id="tree-search" data-i18n="html.search" data-i18n-attribute="placeholder" placeholder="Search...">
         </div>
         <div class="sidebar-filters">
-          <button class="filter-btn active" data-filter="default" title="Hide settings entries">Default</button>
-          <button class="filter-btn" data-filter="no-tools" title="Default minus tool results">No-tools</button>
-          <button class="filter-btn" data-filter="user-only" title="Only user messages">User</button>
-          <button class="filter-btn" data-filter="labeled-only" title="Only labeled entries">Labeled</button>
-          <button class="filter-btn" data-filter="all" title="Show everything">All</button>
-          <button class="sidebar-close" id="sidebar-close" title="Close">✕</button>
+          <button class="filter-btn active" data-filter="default" data-i18n="html.defaultHint" data-i18n-attribute="title" title="Hide settings entries"><span data-i18n="html.default">Default</span></button>
+          <button class="filter-btn" data-filter="no-tools" data-i18n="html.noToolsHint" data-i18n-attribute="title" title="Default minus tool results"><span data-i18n="html.noTools">No-tools</span></button>
+          <button class="filter-btn" data-filter="user-only" data-i18n="html.userHint" data-i18n-attribute="title" title="Only user messages"><span data-i18n="html.user">User</span></button>
+          <button class="filter-btn" data-filter="labeled-only" data-i18n="html.labeledHint" data-i18n-attribute="title" title="Only labeled entries"><span data-i18n="html.labeled">Labeled</span></button>
+          <button class="filter-btn" data-filter="all" data-i18n="html.allHint" data-i18n-attribute="title" title="Show everything"><span data-i18n="html.all">All</span></button>
+          <button class="sidebar-close" id="sidebar-close" data-i18n="html.close" data-i18n-attribute="title" title="Close">✕</button>
         </div>
       </div>
       <div class="tree-container" id="tree-container"></div>
       <div class="tree-status" id="tree-status"></div>
     </aside>
-    <div id="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Resize session tree sidebar"></div>
+    <div id="sidebar-resizer" role="separator" aria-orientation="vertical" data-i18n="html.resize" data-i18n-attribute="aria-label" aria-label="Resize session tree sidebar"></div>
     <main id="content">
       <div id="header-container"></div>
       <div id="messages"></div>

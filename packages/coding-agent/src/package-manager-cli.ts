@@ -39,6 +39,7 @@ import { type AppMode, resolveProjectTrusted } from "./core/project-trust.ts";
 import { DefaultResourceLoader, formatPackageInstallWarning, isBuiltinExtension } from "./core/resource-loader.ts";
 import { SettingsManager } from "./core/settings-manager.ts";
 import { hasTrustRequiringProjectResources, ProjectTrustStore } from "./core/trust-manager.ts";
+import { t } from "./i18n/ui.ts";
 import { spawnProcess, spawnProcessSync, waitForChildProcess } from "./utils/child-process.ts";
 import { canonicalizePath, getCwdRelativePath } from "./utils/paths.ts";
 import { getPionUserAgent } from "./utils/pion-user-agent.ts";
@@ -338,34 +339,34 @@ function getPackageCommandUsage(command: PackageCommand): string {
 const CONFIG_COMMAND_USAGE = `${APP_NAME} config [-l] [--approve|--no-approve]`;
 
 function printConfigCommandHelp(): void {
-	console.log(`${chalk.bold("Usage:")}
+	console.log(`${chalk.bold(t("cli.help.usage", "Usage:"))}
   ${CONFIG_COMMAND_USAGE}
 
-Open the resource configuration TUI to enable or disable package resources.
-Without -l, starts in global settings (~/${CONFIG_DIR_NAME}/agent/settings.json).
-Press Tab in the TUI to switch between global and project-local modes.
+${t("cli.package.config", "Open the resource configuration TUI to enable or disable package resources.")}
+${t("cli.package.global", "Without -l, starts in global settings (~/{dir}/agent/settings.json).", { dir: CONFIG_DIR_NAME })}
+${t("cli.package.scope", "Press Tab in the TUI to switch between global and project-local modes.")}
 
-Options:
-  -l, --local       Edit project overrides (${CONFIG_DIR_NAME}/settings.json)
-  -a, --approve     Trust project-local files for this command with -l
-  -na, --no-approve Ignore project-local files for this command with -l
+${t("cli.help.options", "Options:")}
+  -l, --local       ${t("cli.package.configLocal", "Edit project overrides ({dir}/settings.json)", { dir: CONFIG_DIR_NAME })}
+  -a, --approve     ${t("cli.package.approveLocal", "Trust project-local files for this command with -l")}
+  -na, --no-approve ${t("cli.package.ignoreLocal", "Ignore project-local files for this command with -l")}
 `);
 }
 
 function printPackageCommandHelp(command: PackageCommand): void {
 	switch (command) {
 		case "install":
-			console.log(`${chalk.bold("Usage:")}
+			console.log(`${chalk.bold(t("cli.help.usage", "Usage:"))}
   ${getPackageCommandUsage("install")}
 
-Install a package and add it to settings.
+${t("cli.package.install", "Install a package and add it to settings.")}
 
-Options:
-  -l, --local       Install project-locally (${CONFIG_DIR_NAME}/settings.json)
-  -a, --approve     Trust project-local files for this command
-  -na, --no-approve Ignore project-local files for this command
+${t("cli.help.options", "Options:")}
+  -l, --local       ${t("cli.package.installLocal", "Install project-locally ({dir}/settings.json)", { dir: CONFIG_DIR_NAME })}
+  -a, --approve     ${t("cli.package.approve", "Trust project-local files for this command")}
+  -na, --no-approve ${t("cli.package.ignore", "Ignore project-local files for this command")}
 
-Examples:
+${t("cli.help.examples", "Examples:")}
   ${APP_NAME} install npm:@foo/bar
   ${APP_NAME} install git:github.com/user/repo
   ${APP_NAME} install git:git@github.com:user/repo
@@ -376,57 +377,57 @@ Examples:
 			return;
 
 		case "remove":
-			console.log(`${chalk.bold("Usage:")}
+			console.log(`${chalk.bold(t("cli.help.usage", "Usage:"))}
   ${getPackageCommandUsage("remove")}
 
-Remove a package and its source from settings.
-Alias: ${APP_NAME} uninstall <source> [-l]
+${t("cli.package.remove", "Remove a package and its source from settings.")}
+${t("cli.package.alias", "Alias:")} ${APP_NAME} uninstall <source> [-l]
 
-Options:
-  -l, --local       Remove from project settings (${CONFIG_DIR_NAME}/settings.json)
-  -a, --approve     Trust project-local files for this command
-  -na, --no-approve Ignore project-local files for this command
+${t("cli.help.options", "Options:")}
+  -l, --local       ${t("cli.package.removeLocal", "Remove from project settings ({dir}/settings.json)", { dir: CONFIG_DIR_NAME })}
+  -a, --approve     ${t("cli.package.approve", "Trust project-local files for this command")}
+  -na, --no-approve ${t("cli.package.ignore", "Ignore project-local files for this command")}
 
-Examples:
+${t("cli.help.examples", "Examples:")}
   ${APP_NAME} remove npm:@foo/bar
   ${APP_NAME} uninstall npm:@foo/bar
 `);
 			return;
 
 		case "update":
-			console.log(`${chalk.bold("Usage:")}
+			console.log(`${chalk.bold(t("cli.help.usage", "Usage:"))}
   ${getPackageCommandUsage("update")}
 
-Update pi, installed packages, or model catalogs.
+${t("cli.package.update", "Update pi, installed packages, or model catalogs.")}
 
-Options:
-  --self                  Update pi only (default when no target is given)
-  --extensions            Update installed packages only
-  --models                Refresh model catalogs only
-  --all                   Update pi and installed packages
-  --extension <source>    Update one package only
-  -a, --approve           Trust project-local files for this command
-  -na, --no-approve       Ignore project-local files for this command
-  --force                 Reinstall ${APP_NAME} even if the current version is latest
+${t("cli.help.options", "Options:")}
+  --self                  ${t("cli.package.updateSelf", "Update pi only (default when no target is given)")}
+  --extensions            ${t("cli.package.updateExtensions", "Update installed packages only")}
+  --models                ${t("cli.package.updateModels", "Refresh model catalogs only")}
+  --all                   ${t("cli.package.updateAll", "Update pi and installed packages")}
+  --extension <source>    ${t("cli.package.updateExtension", "Update one package only")}
+  -a, --approve           ${t("cli.package.approve", "Trust project-local files for this command")}
+  -na, --no-approve       ${t("cli.package.ignore", "Ignore project-local files for this command")}
+  --force                 ${t("cli.package.force", "Reinstall {app} even if the current version is latest", { app: APP_NAME })}
 
-Short forms:
+${t("cli.package.short", "Short forms:")}
   ${APP_NAME} update                Update ${APP_NAME} only
   ${APP_NAME} update --all          Update ${APP_NAME} and all extensions
-  ${APP_NAME} update --models       Refresh model catalogs only
+  ${APP_NAME} update --models       ${t("cli.package.updateModels", "Refresh model catalogs only")}
   ${APP_NAME} update <source>       Update one package
   ${APP_NAME} update ${APP_NAME}          Update ${APP_NAME} only (self works as alias to ${APP_NAME})
 `);
 			return;
 
 		case "list":
-			console.log(`${chalk.bold("Usage:")}
+			console.log(`${chalk.bold(t("cli.help.usage", "Usage:"))}
   ${getPackageCommandUsage("list")}
 
-List installed packages from user and project settings.
+${t("cli.package.list", "List installed packages from user and project settings.")}
 
-Options:
-  -a, --approve      Trust project-local files for this command
-  -na, --no-approve  Ignore project-local files for this command
+${t("cli.help.options", "Options:")}
+  -a, --approve      ${t("cli.package.approve", "Trust project-local files for this command")}
+  -na, --no-approve  ${t("cli.package.ignore", "Ignore project-local files for this command")}
 `);
 			return;
 	}

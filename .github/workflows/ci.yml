@@ -52,6 +52,11 @@ jobs:
       - name: Check
         run: npm run check
 
+      - name: Check UI localization
+        run: |
+          node scripts/check-ui-localization.mjs
+          node scripts/sync-installer-locales.mjs
+
       # The checkout has no tags; the released changelog sections are compared with the newest release tag.
       - name: Fetch the newest release tag
         run: |

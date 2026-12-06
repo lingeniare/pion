@@ -6,22 +6,13 @@ const BLUE = rgbColor(79, 142, 179);
 const YELLOW = rgbColor(234, 182, 93);
 const RESET = "\x1b[0m";
 
-/**
- * The pion logo: 4 cells wide and 2 lines tall. Each cell shows two square pixels with half blocks:
- *
- *   blue  coral coral .
- *   blue  .     .     coral
- *   blue  coral coral .
- *   blue  .     .     yellow
- *
- * A "P" glyph with a yellow particle at its foot (a pion is a particle). The brand colors stay
- * fixed across themes; they follow the terminal's color mode.
- */
+/** The two-line PION logo uses half blocks. */
 export function piLogoLines(): [string, string] {
 	const mode = theme.getColorMode();
-	const fg = (color: typeof CORAL) => foregroundAnsi(color, mode);
-	const top = `${fg(BLUE)}█${RESET}${fg(CORAL)}▀▀▄${RESET} `;
-	const bottom = `${fg(BLUE)}█${RESET}${fg(CORAL)}▀▀${RESET}${fg(YELLOW)}▄${RESET}`;
+	const blue = foregroundAnsi(BLUE, mode);
+	const coral = foregroundAnsi(CORAL, mode);
+	const top = `${blue}█${coral}▀▀▄ ${blue}▀█▀ ${coral}▄▀▀▄ ${blue}█▄ █${RESET}`;
+	const bottom = `${blue}█${coral}▀▀  ${blue}▄█▄ ${coral}▀▄▄▀ ${blue}█ ▀█${RESET}`;
 	return [top, bottom];
 }
 
@@ -33,8 +24,8 @@ export function supportsPiLogo(): boolean {
 	return !isAppleTerminalSession();
 }
 
-/** Text fallback for the logo: "Pion" with the logo's coral and yellow. */
+/** Text fallback for the logo: "PION" in coral and yellow. */
 export function piWordmark(): string {
 	const mode = theme.getColorMode();
-	return `${foregroundAnsi(CORAL, mode)}Pi${RESET}${foregroundAnsi(YELLOW, mode)}on${RESET}`;
+	return `${foregroundAnsi(CORAL, mode)}PI${foregroundAnsi(YELLOW, mode)}ON${RESET}`;
 }

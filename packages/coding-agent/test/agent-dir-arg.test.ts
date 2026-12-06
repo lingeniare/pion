@@ -84,9 +84,11 @@ describe("applyAgentDirArg", () => {
 	});
 
 	it("sets the variable to the last --agent-dir", () => {
-		applyAgentDirArg(["--agent-dir", "/a", "--agent-dir", "/b"]);
+		const first = resolve("agent-a");
+		const last = resolve("agent-b");
+		applyAgentDirArg(["--agent-dir", first, "--agent-dir", last]);
 
-		expect(process.env[ENV_AGENT_DIR]).toBe(resolve("/b"));
+		expect(process.env[ENV_AGENT_DIR]).toBe(last);
 	});
 
 	it("sets an absolute path, so a resume command does not depend on the directory it runs in", () => {
@@ -115,6 +117,19 @@ describe("applyAgentDirArg", () => {
 });
 
 describe("--agent-dir at startup", () => {
+	it("uses Russian by default and reads the language from the selected agent directory", async () => {
+		const dir = createTempDir();
+		const agentDir = join(dir, "agent");
+		mkdirSync(agentDir);
+		const args = ["--agent-dir", agentDir, "--offline", "--help"];
+		expect((await runNode(cliPath, args, dir)).stdout).toContain("Использование:");
+
+		writeFileSync(join(agentDir, "settings.json"), '{"locale":"en"}');
+		const { stdout } = await runNode(cliPath, args, dir);
+		expect(stdout).toContain("Usage:");
+		expect(stdout).not.toContain("Использование:");
+	}, 60_000);
+
 	it("makes the CLI read models.json from that directory", async () => {
 		const dir = createTempDir();
 		mkdirSync(join(dir, "agent"));

@@ -27,13 +27,63 @@ $GitForWindowsLatestReleaseApi = "https://api.github.com/repos/git-for-windows/g
 $PiEsc = [char]27
 $PiCr = [char]13
 
+# BEGIN GENERATED LOCALE
+$InstallerRussian = ConvertFrom-Json @'
+{
+  "Pion Installer": "\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0449\u0438\u043a pion",
+  "There are many agent harnesses but this one is yours": "\u0418\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u043e\u0432 \u0434\u043b\u044f \u0440\u0430\u0431\u043e\u0442\u044b \u0441 \u0430\u0433\u0435\u043d\u0442\u0430\u043c\u0438 \u043c\u043d\u043e\u0433\u043e. \u042d\u0442\u043e\u0442 \u2014 \u0432\u0430\u0448.",
+  "There are many coding agents, but this one is mine.": "\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442\u043e\u0432 \u0434\u043b\u044f \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u044f \u043c\u043d\u043e\u0433\u043e. \u042d\u0442\u043e\u0442 \u2014 \u043c\u043e\u0439.",
+  "Update Pion later with: pion update": "\u041a\u043e\u043c\u0430\u043d\u0434\u0430 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f: pion update",
+  "Run it with: pion": "\u041a\u043e\u043c\u0430\u043d\u0434\u0430 \u0437\u0430\u043f\u0443\u0441\u043a\u0430: pion",
+  "Installing Pion": "\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430 pion",
+  "Pi was uninstalled successfully.": "pion \u0443\u0434\u0430\u043b\u0451\u043d.",
+  "Pi was migrated to a managed installation successfully.": "pion \u043f\u0435\u0440\u0435\u0432\u0435\u0434\u0451\u043d \u043d\u0430 \u0443\u043f\u0440\u0430\u0432\u043b\u044f\u0435\u043c\u0443\u044e \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0443.",
+  "Pi was reinstalled successfully.": "pion \u043f\u0435\u0440\u0435\u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d.",
+  "Pi was installed successfully.": "pion \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d.",
+  "Migration:": "\u041f\u0435\u0440\u0435\u0445\u043e\u0434:",
+  "Reinstallation:": "\u041f\u0435\u0440\u0435\u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430:",
+  "Installation:": "\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430:",
+  "Reinstall command:": "\u041a\u043e\u043c\u0430\u043d\u0434\u0430 \u043f\u0435\u0440\u0435\u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0438:",
+  "Install command:": "\u041a\u043e\u043c\u0430\u043d\u0434\u0430 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0438:",
+  "Choose an action:": "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435:",
+  "Migrate Pion to a managed installation": "\u041f\u0435\u0440\u0435\u0439\u0442\u0438 \u043d\u0430 \u0443\u043f\u0440\u0430\u0432\u043b\u044f\u0435\u043c\u0443\u044e \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0443 pion",
+  "(default)": "(\u043f\u043e \u0443\u043c\u043e\u043b\u0447\u0430\u043d\u0438\u044e)",
+  "Uninstall Pion": "\u0423\u0434\u0430\u043b\u0438\u0442\u044c pion",
+  "Reinstall Pion": "\u041f\u0435\u0440\u0435\u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c pion",
+  "Install Pion": "\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c pion",
+  "Do nothing": "\u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0434\u0435\u043b\u0430\u0442\u044c",
+  "Will install Pion.": "\u0411\u0443\u0434\u0435\u0442 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d pion.",
+  "Will reinstall Pion.": "\u0411\u0443\u0434\u0435\u0442 \u043f\u0435\u0440\u0435\u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d pion.",
+  "Will migrate Pion to a managed installation.": "pion \u043f\u0435\u0440\u0435\u0439\u0434\u0451\u0442 \u043d\u0430 \u0443\u043f\u0440\u0430\u0432\u043b\u044f\u0435\u043c\u0443\u044e \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0443.",
+  "Will uninstall Pion.": "pion \u0431\u0443\u0434\u0435\u0442 \u0443\u0434\u0430\u043b\u0451\u043d.",
+  "Chose to do nothing. Exiting.": "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u043d\u0435 \u0432\u044b\u0431\u0440\u0430\u043d\u043e. \u0412\u044b\u0445\u043e\u0434.",
+  "Installing Pion...": "\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430 pion\u2026",
+  "Installation failed.": "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c pion.",
+  "Pion was uninstalled successfully.": "pion \u0443\u0434\u0430\u043b\u0451\u043d.",
+  "Pion was migrated to a managed installation successfully.": "pion \u043f\u0435\u0440\u0435\u0432\u0435\u0434\u0451\u043d \u043d\u0430 \u0443\u043f\u0440\u0430\u0432\u043b\u044f\u0435\u043c\u0443\u044e \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0443.",
+  "Pion was reinstalled successfully.": "pion \u043f\u0435\u0440\u0435\u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d.",
+  "Pion was installed successfully.": "pion \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d."
+}
+'@
+# END GENERATED LOCALE
+
+function Get-InstallerText {
+  param([string]$English)
+  if ($env:PION_LOCALE -ceq "en") { return $English }
+  $entry = $InstallerRussian.PSObject.Properties[$English]
+  if ($null -eq $entry) { return $English }
+  return $entry.Value
+}
+
 function Write-InstallerTitle {
+  $title = Get-InstallerText 'Pion Installer'
+  $subtitle = Get-InstallerText 'There are many coding agents, but this one is mine.'
   if (Test-InstallerAnsiOutput) {
-    [Console]::Write("${PiEsc}[1m  Pion Installer${PiEsc}[0m`n${PiEsc}[2m  There are many coding agents, but this one is mine.${PiEsc}[0m`n`n")
+    [Console]::Write("${PiEsc}[1m  ${title}${PiEsc}[0m`n${PiEsc}[2m  ${subtitle}${PiEsc}[0m`n`n")
   } else {
     Write-Host ""
-    Write-Host "  Pion Installer"
-    Write-Host "  There are many coding agents, but this one is mine."
+    Write-Host "  $title"
+    Write-Host "  $subtitle"
     Write-Host ""
   }
 }
@@ -1192,34 +1242,34 @@ function Write-PiActionMenu {
     Write-Host "This Pion was installed with npm. Pion now uses a managed installation"
     Write-Host "that pins all dependencies and updates itself with: pion update"
     Write-Host ""
-    Write-Host "${bold}Migration:${reset}"
+    Write-Host "${bold}$(Get-InstallerText 'Migration:')${reset}"
   } elseif (Test-PiManagedInstallEnabled) {
     if ($ExistingPiPath) {
-      Write-Host "${bold}Reinstallation:${reset}"
+      Write-Host "${bold}$(Get-InstallerText 'Reinstallation:')${reset}"
     } else {
-      Write-Host "${bold}Installation:${reset}"
+      Write-Host "${bold}$(Get-InstallerText 'Installation:')${reset}"
     }
   } elseif ($ExistingPiPath) {
-    Write-Host "${bold}Reinstall command:${reset}"
+    Write-Host "${bold}$(Get-InstallerText 'Reinstall command:')${reset}"
   } else {
-    Write-Host "${bold}Install command:${reset}"
+    Write-Host "${bold}$(Get-InstallerText 'Install command:')${reset}"
   }
   Write-Host ""
   Write-Host "  $(Write-PiInstallCommand)"
   Write-Host ""
 
-  Write-Host "${bold}Choose an action:${reset}"
+  Write-Host "${bold}$(Get-InstallerText 'Choose an action:')${reset}"
   Write-Host ""
   if ($env:PI_LEGACY_NPM_MIGRATION -eq "1") {
-    Write-Host ("  {0}{1,-4}{2} {3}Migrate Pion to a managed installation{2} {4}(default){2}" -f $cyan, "y", $reset, $green, $dim)
-    Write-Host ("  {0}{1,-4}{2} {3}Uninstall Pion{2}" -f $cyan, "u", $reset, $red)
+    Write-Host ("  {0}{1,-4}{2} {3}$(Get-InstallerText 'Migrate Pion to a managed installation'){2} {4}$(Get-InstallerText '(default)'){2}" -f $cyan, "y", $reset, $green, $dim)
+    Write-Host ("  {0}{1,-4}{2} {3}$(Get-InstallerText 'Uninstall Pion'){2}" -f $cyan, "u", $reset, $red)
   } elseif ($ExistingPiPath) {
-    Write-Host ("  {0}{1,-4}{2} {3}Reinstall Pion{2} {4}(default){2}" -f $cyan, "y", $reset, $green, $dim)
-    Write-Host ("  {0}{1,-4}{2} {3}Uninstall Pion{2}" -f $cyan, "u", $reset, $red)
+    Write-Host ("  {0}{1,-4}{2} {3}$(Get-InstallerText 'Reinstall Pion'){2} {4}$(Get-InstallerText '(default)'){2}" -f $cyan, "y", $reset, $green, $dim)
+    Write-Host ("  {0}{1,-4}{2} {3}$(Get-InstallerText 'Uninstall Pion'){2}" -f $cyan, "u", $reset, $red)
   } else {
-    Write-Host ("  {0}{1,-4}{2} {3}Install Pion{2} {4}(default){2}" -f $cyan, "y", $reset, $green, $dim)
+    Write-Host ("  {0}{1,-4}{2} {3}$(Get-InstallerText 'Install Pion'){2} {4}$(Get-InstallerText '(default)'){2}" -f $cyan, "y", $reset, $green, $dim)
   }
-  Write-Host ("  {0}{1,-4}{2} {3}Do nothing{2}" -f $cyan, "n", $reset, $dim)
+  Write-Host ("  {0}{1,-4}{2} {3}$(Get-InstallerText 'Do nothing'){2}" -f $cyan, "n", $reset, $dim)
 }
 
 function Read-PiActionKey {
@@ -1252,11 +1302,11 @@ function Write-PiActionSelection {
   param([string]$Action)
 
   switch ($Action) {
-    "install" { $message = "Will install Pion." }
-    "reinstall" { $message = "Will reinstall Pion." }
-    "migrate" { $message = "Will migrate Pion to a managed installation." }
-    "uninstall" { $message = "Will uninstall Pion." }
-    "none" { $message = "Chose to do nothing. Exiting." }
+    "install" { $message = "$(Get-InstallerText 'Will install Pion.')" }
+    "reinstall" { $message = "$(Get-InstallerText 'Will reinstall Pion.')" }
+    "migrate" { $message = "$(Get-InstallerText 'Will migrate Pion to a managed installation.')" }
+    "uninstall" { $message = "$(Get-InstallerText 'Will uninstall Pion.')" }
+    "none" { $message = "$(Get-InstallerText 'Chose to do nothing. Exiting.')" }
   }
   Write-Host ""
   Write-Host $message
@@ -1806,7 +1856,7 @@ function Install-PiPackageWithProgress {
       $label = Get-NpmInstallProgressLabel $logFile $label
     }
     if (($frame -ne $lastFrame) -or ($label -ne $lastLabel)) {
-      Write-InstallProgress $step $frame $label "Installing Pion"
+      Write-InstallProgress $step $frame $label (Get-InstallerText 'Installing Pion')
       $lastFrame = $frame
       $lastLabel = $label
     }
@@ -1826,7 +1876,7 @@ function Install-PiPackageWithProgress {
   Finish-InstallProgress
 
   if ($status -ne 0) {
-    [Console]::Write("${PiEsc}[31mInstallation failed.${PiEsc}[0m`n`n")
+    [Console]::Write("${PiEsc}[31m$(Get-InstallerText 'Installation failed.')${PiEsc}[0m`n`n")
     Get-Content $logFile | ForEach-Object { Write-Host $_ }
     Remove-Item $logFile -Force -ErrorAction SilentlyContinue
     exit $status
@@ -1906,7 +1956,7 @@ function Install-PiPackage {
   if (Test-InstallerAnsiOutput) {
     Install-PiPackageWithProgress
   } else {
-    Write-Host "Installing Pion..."
+    Write-Host "$(Get-InstallerText 'Installing Pion...')"
     Write-Host ""
     Invoke-PiInstall "error"
     if ($LASTEXITCODE -ne 0) {
@@ -2069,7 +2119,7 @@ function Invoke-PiInstaller {
   if ($action -eq "uninstall") {
     Uninstall-PiPackage
     Write-Host ""
-    Write-Host "Pion was uninstalled successfully."
+    Write-Host "$(Get-InstallerText 'Pion was uninstalled successfully.')"
     exit 0
   }
   if ($action -eq "none") {
@@ -2097,20 +2147,20 @@ function Invoke-PiInstaller {
   Remove-BlockedPiPowerShellShim
   Write-Host ""
   if ($action -eq "migrate") {
-    Write-Host "Pion was migrated to a managed installation successfully."
+    Write-Host "$(Get-InstallerText 'Pion was migrated to a managed installation successfully.')"
   } elseif ($action -eq "reinstall") {
-    Write-Host "Pion was reinstalled successfully."
+    Write-Host "$(Get-InstallerText 'Pion was reinstalled successfully.')"
   } else {
-    Write-Host "Pion was installed successfully."
+    Write-Host "$(Get-InstallerText 'Pion was installed successfully.')"
   }
   if (Test-PiManagedInstallEnabled) {
     Write-Host ""
-    Write-Host "Update Pion later with: pion update"
+    Write-Host (Get-InstallerText 'Update Pion later with: pion update')
   }
 
   if (Test-InstalledPiIsFirstOnPath) {
     Write-Host ""
-    Write-Host "Run it with: pion"
+    Write-Host (Get-InstallerText 'Run it with: pion')
   } else {
     Write-Host ""
     Write-PiNotOnPathMessage

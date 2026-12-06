@@ -68,6 +68,7 @@ import { printTimings, resetTimings, time } from "./core/timings.ts";
 import { hasTrustRequiringProjectResources, ProjectTrustStore } from "./core/trust-manager.ts";
 import { builtInExtensions } from "./extensions/index.ts";
 import { loadMcpCommand } from "./extensions/mcp/cli.lazy.ts";
+import { setUiLocale, t } from "./i18n/ui.ts";
 import { runMigrations, showDeprecationWarnings } from "./migrations.ts";
 import { writeDiagnosticsToStderr } from "./modes/diagnostics-stderr.ts";
 import { InteractiveMode, runPrintMode, runRpcMode } from "./modes/index.ts";
@@ -605,11 +606,12 @@ export interface MainOptions {
 
 export async function main(cliArgs: string[], options?: MainOptions) {
 	resetTimings();
+	setUiLocale("ru");
 	// First, before anything reads the agent dir, and before subcommands are recognized so the flag works with them.
 	// Modules have already loaded at this point: a value they cached from getAgentDir() at load ignores the flag.
 	const agentDirArg = applyAgentDirArg(cliArgs);
 	if (agentDirArg.kind === "error") {
-		console.error(chalk.red(`Error: ${agentDirArg.message}`));
+		console.error(chalk.red(t("cli.error", "Error: {message}", { message: agentDirArg.message })));
 		process.exit(1);
 	}
 	const args = agentDirArg.args;
@@ -626,15 +628,6 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 		process.env.PION_SKIP_VERSION_CHECK = "1";
 	}
 
-	if (await runAuthCommand(args)) {
-		return;
-	}
-
-	if (process.platform === "win32") {
-		cleanupWindowsSelfUpdateQuarantine(getPackageDir());
-	}
-	cleanupManagedInstall();
-
 	let cwd: string;
 	try {
 		cwd = process.cwd();
@@ -642,13 +635,24 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
 		console.error(
 			chalk.red(
-				"Error: The current working directory no longer exists. Change to an existing directory and try again.",
+				t(
+					"cli.missingCwd",
+					"Error: The current working directory no longer exists. Change to an existing directory and try again.",
+				),
 			),
 		);
 		process.exit(1);
 	}
 	const agentDir = getAgentDir();
 	const bootstrapSettingsManager = SettingsManager.create(cwd, agentDir, { projectTrusted: false });
+	setUiLocale(bootstrapSettingsManager.getLocale());
+	if (await runAuthCommand(args)) {
+		return;
+	}
+	if (process.platform === "win32") {
+		cleanupWindowsSelfUpdateQuarantine(getPackageDir());
+	}
+	cleanupManagedInstall();
 	applyHttpProxySettings(bootstrapSettingsManager.getGlobalSettings().httpProxy);
 	configureHttpDispatcher();
 
@@ -679,7 +683,13 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 	if (parsed.diagnostics.length > 0) {
 		for (const d of parsed.diagnostics) {
 			const color = d.type === "error" ? chalk.red : chalk.yellow;
-			console.error(color(`${d.type === "error" ? "Error" : "Warning"}: ${d.message}`));
+			console.error(
+				color(
+					d.type === "error"
+						? t("cli.error", "Error: {message}", { message: d.message })
+						: t("cli.warning", "Warning: {message}", { message: d.message }),
+				),
+			);
 		}
 		if (parsed.diagnostics.some((d) => d.type === "error")) {
 			process.exit(1);
@@ -702,7 +712,7 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 			console.error(chalk.red(`Error: ${message}`));
 			process.exit(1);
 		}
-		console.log(`Exported to: ${result}`);
+		console.log(t("cli.exported", "Exported to: {path}", { path: result }));
 		process.exit(0);
 	}
 

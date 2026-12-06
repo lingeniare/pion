@@ -16,6 +16,7 @@
 import { join } from "node:path";
 import { getAgentDir } from "../../config.ts";
 import type { ExtensionAPI, ExtensionFactory } from "../../core/extensions/types.ts";
+import { t } from "../../i18n/ui.ts";
 import { type Checkpoint, captureSnapshot, ensureShadowRepo, gitAvailable, restoreSnapshot } from "./gitops.ts";
 
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -33,7 +34,11 @@ export function createTimeMachineExtension(): ExtensionFactory {
 
 		pi.on("session_start", async (_event, ctx) => {
 			if (!(await gitAvailable())) {
-				if (ctx.hasUI) ctx.ui.notify("time-machine: git binary not found, checkpoints disabled", "warning");
+				if (ctx.hasUI)
+					ctx.ui.notify(
+						t("rewind.missingGit", "time-machine: git binary not found, checkpoints disabled"),
+						"warning",
+					);
 				return;
 			}
 			shadowDir = await ensureShadowRepo(join(getAgentDir(), "time-machine"), ctx.cwd);
@@ -81,14 +86,14 @@ export function createTimeMachineExtension(): ExtensionFactory {
 		});
 
 		pi.registerCommand("rewind", {
-			description: "Restore workspace and conversation to a checkpoint",
+			description: t("rewind.command", "Restore workspace and conversation to a checkpoint"),
 			handler: async (_args, ctx) => {
 				if (!ready || !shadowDir) {
-					ctx.ui.notify("time-machine is not active (no git?)", "warning");
+					ctx.ui.notify(t("rewind.inactive", "time-machine is not active (no git?)"), "warning");
 					return;
 				}
 				if (checkpoints.length === 0) {
-					ctx.ui.notify("No checkpoints yet — they are captured before each prompt.", "info");
+					ctx.ui.notify(t("rewind.empty", "No checkpoints yet — they are captured before each prompt."), "info");
 					return;
 				}
 
@@ -98,16 +103,17 @@ export function createTimeMachineExtension(): ExtensionFactory {
 					const text = c.prompt.replace(/\s+/g, " ").slice(0, 50);
 					return `${i + 1}. ${age}m ago — ${text}`;
 				});
-				options.push("Cancel");
+				const cancel = t("rewind.cancel", "Cancel");
+				options.push(cancel);
 
-				const choice = await ctx.ui.select("Rewind to which checkpoint?", options);
-				if (!choice || choice === "Cancel") return;
+				const choice = await ctx.ui.select(t("rewind.choose", "Rewind to which checkpoint?"), options);
+				if (!choice || choice === cancel) return;
 				const index = Number.parseInt(choice, 10) - 1;
 				const checkpoint = recent[index];
 				if (!checkpoint) return;
 
 				const confirmed = await ctx.ui.confirm(
-					"Rewind workspace and conversation?",
+					t("rewind.confirm", "Rewind workspace and conversation?"),
 					`The worktree returns to the state before:\n\n  ${checkpoint.prompt}\n\nCurrent state is safety-snapshotted first and stays recoverable in the shadow repo.`,
 				);
 				if (!confirmed) return;

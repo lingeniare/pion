@@ -25,6 +25,51 @@ PI_CR=$(printf '\r')
 PI_ETX=$(printf '\003')
 readonly PI_PACKAGE PI_CMD PI_RELEASES_URL PI_INSTALLER_METADATA_URL PI_INSTALLER_DOWNLOAD_BASE PI_PACKAGE_SPEC PI_MANAGED_INSTALL_MARKER PI_NPM_INSTALL_MIN_AGE_ARG PI_NPM_ALLOW_REMOTE_ARG PI_ESC PI_CR PI_ETX
 
+installer_text() {
+  if [ "${PION_LOCALE:-ru}" = en ]; then
+    printf '%s' "$1"
+    return
+  fi
+  case "$1" in
+    # BEGIN GENERATED LOCALE
+    'Pion Installer') printf '%s' 'Установщик pion' ;;
+    'There are many agent harnesses but this one is yours') printf '%s' 'Инструментов для работы с агентами много. Этот — ваш.' ;;
+    'There are many coding agents, but this one is mine.') printf '%s' 'Ассистентов для программирования много. Этот — мой.' ;;
+    'Update Pion later with: pion update') printf '%s' 'Команда обновления: pion update' ;;
+    'Run it with: pion') printf '%s' 'Команда запуска: pion' ;;
+    'Installing Pion') printf '%s' 'Установка pion' ;;
+    'Pi was uninstalled successfully.') printf '%s' 'pion удалён.' ;;
+    'Pi was migrated to a managed installation successfully.') printf '%s' 'pion переведён на управляемую установку.' ;;
+    'Pi was reinstalled successfully.') printf '%s' 'pion переустановлен.' ;;
+    'Pi was installed successfully.') printf '%s' 'pion установлен.' ;;
+    'Migration:') printf '%s' 'Переход:' ;;
+    'Reinstallation:') printf '%s' 'Переустановка:' ;;
+    'Installation:') printf '%s' 'Установка:' ;;
+    'Reinstall command:') printf '%s' 'Команда переустановки:' ;;
+    'Install command:') printf '%s' 'Команда установки:' ;;
+    'Choose an action:') printf '%s' 'Выберите действие:' ;;
+    'Migrate Pion to a managed installation') printf '%s' 'Перейти на управляемую установку pion' ;;
+    '(default)') printf '%s' '(по умолчанию)' ;;
+    'Uninstall Pion') printf '%s' 'Удалить pion' ;;
+    'Reinstall Pion') printf '%s' 'Переустановить pion' ;;
+    'Install Pion') printf '%s' 'Установить pion' ;;
+    'Do nothing') printf '%s' 'Ничего не делать' ;;
+    'Will install Pion.') printf '%s' 'Будет установлен pion.' ;;
+    'Will reinstall Pion.') printf '%s' 'Будет переустановлен pion.' ;;
+    'Will migrate Pion to a managed installation.') printf '%s' 'pion перейдёт на управляемую установку.' ;;
+    'Will uninstall Pion.') printf '%s' 'pion будет удалён.' ;;
+    'Chose to do nothing. Exiting.') printf '%s' 'Действие не выбрано. Выход.' ;;
+    'Installing Pion...') printf '%s' 'Установка pion…' ;;
+    'Installation failed.') printf '%s' 'Не удалось установить pion.' ;;
+    'Pion was uninstalled successfully.') printf '%s' 'pion удалён.' ;;
+    'Pion was migrated to a managed installation successfully.') printf '%s' 'pion переведён на управляемую установку.' ;;
+    'Pion was reinstalled successfully.') printf '%s' 'pion переустановлен.' ;;
+    'Pion was installed successfully.') printf '%s' 'pion установлен.' ;;
+    # END GENERATED LOCALE
+    *) printf '%s' "$1" ;;
+  esac
+}
+
 pi_installer_main() {
   set -eu
 
@@ -40,7 +85,8 @@ pi_installer_main() {
     check_status=$?
   fi
 
-  printf '\033[1m  Pion Installer\033[0m\n\033[2m  There are many agent harnesses but this one is yours\033[0m\n\n'
+  printf '\033[1m  %s\033[0m\n\033[2m  %s\033[0m\n\n' \
+    "$(installer_text 'Pion Installer')" "$(installer_text 'There are many agent harnesses but this one is yours')"
   if [ "$check_status" -eq 0 ]; then
     cat "$check_file"
   fi
@@ -99,7 +145,7 @@ pi_installer_main() {
   case "$PI_INSTALL_ACTION" in
     uninstall)
       uninstall_pi_package
-      printf '\nPi was uninstalled successfully.\n'
+      printf '\n%s\n' "$(installer_text 'Pi was uninstalled successfully.')"
       exit 0
       ;;
     none)
@@ -114,17 +160,17 @@ pi_installer_main() {
 
   install_pi_package
   if [ "$PI_INSTALL_ACTION" = migrate ]; then
-    printf '\nPi was migrated to a managed installation successfully.\n'
+    printf '\n%s\n' "$(installer_text 'Pi was migrated to a managed installation successfully.')"
   elif [ "$PI_INSTALL_ACTION" = reinstall ]; then
-    printf '\nPi was reinstalled successfully.\n'
+    printf '\n%s\n' "$(installer_text 'Pi was reinstalled successfully.')"
   else
-    printf '\nPi was installed successfully.\n'
+    printf '\n%s\n' "$(installer_text 'Pi was installed successfully.')"
   fi
   if pi_managed_install_enabled; then
-    printf '\nUpdate Pion later with: pion update\n'
+    printf '\n%s\n' "$(installer_text 'Update Pion later with: pion update')"
   fi
   if installed_pi_is_first_on_path; then
-    printf '\nRun it with: pion\n'
+    printf '\n%s\n' "$(installer_text 'Run it with: pion')"
     if ! pi_managed_install_enabled && [ "${PI_NODE_INSTALLED_STANDALONE:-0}" = 1 ]; then
       printf 'If node is not found in your shell yet, add this to your shell profile:\n\n'
       printf '  export PATH="%s:$PATH"\n' "$PI_STANDALONE_NODE_BIN"
@@ -769,41 +815,41 @@ print_pi_action_menu() {
   if [ "$PI_LEGACY_NPM_MIGRATION" = 1 ]; then
     printf 'This Pion was installed with npm. Pion now uses a managed installation\n'
     printf 'that pins all dependencies and updates itself with: pion update\n\n'
-    printf '%sMigration:%s\n\n  ' "$bold" "$reset"
+    printf '%s%s%s\n\n  ' "$bold" "$(installer_text 'Migration:')" "$reset"
   elif pi_managed_install_enabled; then
     if [ -n "$existing_pi_path" ]; then
-      printf '%sReinstallation:%s\n\n  ' "$bold" "$reset"
+      printf '%s%s%s\n\n  ' "$bold" "$(installer_text 'Reinstallation:')" "$reset"
     else
-      printf '%sInstallation:%s\n\n  ' "$bold" "$reset"
+      printf '%s%s%s\n\n  ' "$bold" "$(installer_text 'Installation:')" "$reset"
     fi
   elif [ -n "$existing_pi_path" ]; then
-    printf '%sReinstall command:%s\n\n  ' "$bold" "$reset"
+    printf '%s%s%s\n\n  ' "$bold" "$(installer_text 'Reinstall command:')" "$reset"
   else
-    printf '%sInstall command:%s\n\n  ' "$bold" "$reset"
+    printf '%s%s%s\n\n  ' "$bold" "$(installer_text 'Install command:')" "$reset"
   fi
   print_pi_install_command
   printf '\n\n'
 
-  printf '%sChoose an action:%s\n\n' "$bold" "$reset"
+  printf '%s%s%s\n\n' "$bold" "$(installer_text 'Choose an action:')" "$reset"
   if [ "$PI_LEGACY_NPM_MIGRATION" = 1 ]; then
-    printf '  %s%-4s%s %sMigrate Pion to a managed installation%s %s(default)%s\n' "$cyan" 'y' "$reset" "$green" "$reset" "$dim" "$reset"
-    printf '  %s%-4s%s %sUninstall Pion%s\n' "$cyan" 'u' "$reset" "$red" "$reset"
+    printf '  %s%-4s%s %s%s%s %s%s%s\n' "$cyan" 'y' "$reset" "$green" "$(installer_text 'Migrate Pion to a managed installation')" "$reset" "$dim" "$(installer_text '(default)')" "$reset"
+    printf '  %s%-4s%s %s%s%s\n' "$cyan" 'u' "$reset" "$red" "$(installer_text 'Uninstall Pion')" "$reset"
   elif [ -n "$existing_pi_path" ]; then
-    printf '  %s%-4s%s %sReinstall Pion%s %s(default)%s\n' "$cyan" 'y' "$reset" "$green" "$reset" "$dim" "$reset"
-    printf '  %s%-4s%s %sUninstall Pion%s\n' "$cyan" 'u' "$reset" "$red" "$reset"
+    printf '  %s%-4s%s %s%s%s %s%s%s\n' "$cyan" 'y' "$reset" "$green" "$(installer_text 'Reinstall Pion')" "$reset" "$dim" "$(installer_text '(default)')" "$reset"
+    printf '  %s%-4s%s %s%s%s\n' "$cyan" 'u' "$reset" "$red" "$(installer_text 'Uninstall Pion')" "$reset"
   else
-    printf '  %s%-4s%s %sInstall Pion%s %s(default)%s\n' "$cyan" 'y' "$reset" "$green" "$reset" "$dim" "$reset"
+    printf '  %s%-4s%s %s%s%s %s%s%s\n' "$cyan" 'y' "$reset" "$green" "$(installer_text 'Install Pion')" "$reset" "$dim" "$(installer_text '(default)')" "$reset"
   fi
-  printf '  %s%-4s%s %sDo nothing%s\n' "$cyan" 'n' "$reset" "$dim" "$reset"
+  printf '  %s%-4s%s %s%s%s\n' "$cyan" 'n' "$reset" "$dim" "$(installer_text 'Do nothing')" "$reset"
 }
 
 print_pi_action_selection() {
   case "$1" in
-    install) message="Will install Pion." ;;
-    reinstall) message="Will reinstall Pion." ;;
-    migrate) message="Will migrate Pion to a managed installation." ;;
-    uninstall) message="Will uninstall Pion." ;;
-    none) message="Chose to do nothing. Exiting." ;;
+    install) message=$(installer_text 'Will install Pion.') ;;
+    reinstall) message=$(installer_text 'Will reinstall Pion.') ;;
+    migrate) message=$(installer_text 'Will migrate Pion to a managed installation.') ;;
+    uninstall) message=$(installer_text 'Will uninstall Pion.') ;;
+    none) message=$(installer_text 'Chose to do nothing. Exiting.') ;;
   esac
   printf '\n%s\n\n' "$message"
 }
@@ -992,7 +1038,7 @@ install_pi_package() {
   if [ -t 1 ] && [ "${TERM:-}" != "dumb" ]; then
     install_pi_package_with_progress
   else
-    printf 'Installing Pion...\n\n'
+    printf '%s\n\n' "$(installer_text 'Installing Pion...')"
     run_pi_install error
   fi
 }
@@ -1443,7 +1489,7 @@ install_pi_package_with_progress() {
   trap - INT TERM
 
   if [ "$status" -ne 0 ]; then
-    printf '\033[31mInstallation failed.\033[0m\n\n'
+    printf '\033[31m%s\033[0m\n\n' "$(installer_text 'Installation failed.')"
     cat "$log_file"
     rm -f "$log_file"
     return "$status"
@@ -1684,7 +1730,7 @@ npm_install_progress_label() {
 }
 
 draw_install_progress() {
-  step="$1"; frame="$2"; label="$3"; full="$4"; empty="$5"; title="${6:-Installing Pion}"
+  step="$1"; frame="$2"; label="$3"; full="$4"; empty="$5"; title="${6:-$(installer_text 'Installing Pion')}"
 
   reset="${PI_ESC}[0m"
   dim="${PI_ESC}[2m"

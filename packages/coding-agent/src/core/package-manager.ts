@@ -12,7 +12,7 @@ import {
 	statSync,
 	writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, userInfo } from "node:os";
 
 function getEnv(): NodeJS.ProcessEnv {
 	if (process.platform !== "linux" || Object.keys(process.env).length > 0) {
@@ -49,6 +49,7 @@ import {
 	normalizePath,
 	pathsEqual,
 	resolvePath,
+	toPosixPath,
 } from "../utils/paths.ts";
 import { stripBom } from "../utils/text.ts";
 import { isStdoutTakenOver } from "./output-guard.ts";
@@ -288,10 +289,6 @@ const FILE_PATTERNS: Record<ResourceType, RegExp> = {
 const IGNORE_FILE_NAMES = [".gitignore", ".ignore", ".fdignore"];
 
 type IgnoreMatcher = ReturnType<typeof ignore>;
-
-function toPosixPath(p: string): string {
-	return p.split(sep).join("/");
-}
 
 function getHomeDir(): string {
 	return process.env.HOME || homedir();
@@ -769,7 +766,7 @@ function matchesAnyPattern(filePath: string, patterns: string[], baseDir: string
 	const parentDirPosix = isSkillFile ? toPosixPath(parentDir!) : undefined;
 
 	return patterns.some((pattern) => {
-		const normalizedPattern = toPosixPath(normalizePath(pattern));
+		const normalizedPattern = toPosixPath(normalizePath(pattern, { homeDir: getHomeDir() }));
 		if (
 			minimatch(rel, normalizedPattern) ||
 			minimatch(name, normalizedPattern) ||
@@ -788,7 +785,7 @@ function matchesAnyPattern(filePath: string, patterns: string[], baseDir: string
 
 function normalizeExactPattern(pattern: string): string {
 	const normalized = pattern.startsWith("./") || pattern.startsWith(".\\") ? pattern.slice(2) : pattern;
-	return toPosixPath(normalizePath(normalized));
+	return toPosixPath(normalizePath(normalized, { homeDir: getHomeDir() }));
 }
 
 function matchesAnyExactPattern(filePath: string, patterns: string[], baseDir: string): boolean {
@@ -2721,9 +2718,18 @@ export class DefaultPackageManager implements PackageManager {
 			themes: join(projectBaseDir, "themes"),
 		};
 		const userAgentsSkillsDir = join(getHomeDir(), ".agents", "skills");
+		const homeDirs = [getHomeDir(), homedir()];
+		try {
+			homeDirs.push(userInfo().homedir);
+		} catch {
+			// os.userInfo() throws when the account database is unreachable; env-based homes still apply.
+		}
+		const userAgentsSkillsDirs = new Set(homeDirs.map((home) => join(home, ".agents", "skills")));
 		const projectTrusted = this.settingsManager.isProjectTrusted();
 		const projectAgentsSkillDirs = projectTrusted
-			? collectAncestorAgentsSkillDirs(this.cwd).filter((dir) => !pathsEqual(dir, userAgentsSkillsDir))
+			? collectAncestorAgentsSkillDirs(this.cwd).filter(
+					(dir) => ![...userAgentsSkillsDirs].some((userDir) => pathsEqual(dir, userDir)),
+				)
 			: [];
 
 		const addResources = (

@@ -125,13 +125,14 @@ import {
 	type UsageEntry,
 } from "../../core/session-manager.ts";
 import type { FullscreenExitOutput, TuiMode } from "../../core/settings-manager.ts";
-import { BUILTIN_SLASH_COMMANDS } from "../../core/slash-commands.ts";
+import { getBuiltinSlashCommands } from "../../core/slash-commands.ts";
 import { getSourcePackageKey, type SourceInfo } from "../../core/source-info.ts";
 import { withBuiltInRenderers } from "../../core/tools/renderers/index.ts";
 import type { TruncationResult } from "../../core/tools/truncate.ts";
 import { hasTrustRequiringProjectResources, ProjectTrustStore } from "../../core/trust-manager.ts";
 import { getUsageCostBreakdown } from "../../core/usage-totals.ts";
 import { addMcpServerConfig } from "../../extensions/mcp/config.ts";
+import { restoredQueuedMessages, t } from "../../i18n/ui.ts";
 import { getChangelogPath, getNewEntries, normalizeChangelogLinks, parseChangelog } from "../../utils/changelog.ts";
 import { copyToClipboard, readClipboardFilePaths, readClipboardText } from "../../utils/clipboard.ts";
 import { extensionForImageMimeType, readClipboardImage } from "../../utils/clipboard-image.ts";
@@ -267,12 +268,53 @@ class ExpandableText extends ThemedText implements Expandable {
 	}
 }
 
-/** The built-in header. Clicking its logo (the first two lines, after one column of padding) plays an easter egg. */
+type StartupLogoLayout = "inline" | "stacked" | "text";
+
+/** The built-in header. Clicking the pixel logo's P plays an easter egg. */
 class BuiltInHeader extends ExpandableText {
 	onLogoClick: ((column: number, row: number) => void) | undefined;
+	private readonly logoMinWidth: number;
+	private readonly inlineLogoMinWidth: number;
+	private logoLayout: StartupLogoLayout = "text";
+
+	constructor(
+		getCollapsedText: (logoLayout: StartupLogoLayout) => string,
+		getExpandedText: (logoLayout: StartupLogoLayout) => string,
+		expanded: boolean,
+		version: string,
+	) {
+		super(
+			() => getCollapsedText(this.logoLayout),
+			() => getExpandedText(this.logoLayout),
+			expanded,
+			1,
+			0,
+		);
+		this.logoMinWidth = supportsPiLogo() ? visibleWidth(piLogoLines()[0]) + 2 : Infinity;
+		// Put the version below the logo when it would wrap between the two halves.
+		this.inlineLogoMinWidth = this.logoMinWidth + 1 + visibleWidth(version);
+	}
+
+	override render(width: number): readonly string[] {
+		const logoLayout = width >= this.inlineLogoMinWidth ? "inline" : width >= this.logoMinWidth ? "stacked" : "text";
+		if (this.logoLayout !== logoLayout) {
+			this.logoLayout = logoLayout;
+			this.invalidate();
+		}
+		return super.render(width);
+	}
 
 	handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
-		if (event.type !== "click" || event.y > 1 || event.x < 1 || event.x > 4 || !this.onLogoClick) return undefined;
+		if (
+			this.logoLayout === "text" ||
+			event.type !== "click" ||
+			event.y > 1 ||
+			event.x < 1 ||
+			event.x > 4 ||
+			!this.onLogoClick
+		) {
+			return undefined;
+		}
 		this.onLogoClick(event.screenX - event.x + 1, event.screenY - event.y);
 		return { handled: true };
 	}
@@ -835,7 +877,7 @@ export class InteractiveMode {
 	}
 
 	private getBuiltInCommandConflictDiagnostics(extensionRunner: ExtensionRunner): ResourceDiagnostic[] {
-		const builtinNames = new Set(BUILTIN_SLASH_COMMANDS.map((command) => command.name));
+		const builtinNames = new Set(getBuiltinSlashCommands().map((command) => command.name));
 		return extensionRunner
 			.getRegisteredCommands()
 			.filter((command) => builtinNames.has(command.name))
@@ -851,7 +893,7 @@ export class InteractiveMode {
 
 	private createBaseAutocompleteProvider(): AutocompleteProvider {
 		// Define commands for autocomplete
-		const slashCommands: SlashCommand[] = BUILTIN_SLASH_COMMANDS.map((command) => ({
+		const slashCommands: SlashCommand[] = getBuiltinSlashCommands().map((command) => ({
 			name: command.name,
 			description: command.description,
 			...(command.argumentHint && { argumentHint: command.argumentHint }),
@@ -1151,14 +1193,13 @@ export class InteractiveMode {
 		// Add header with keybindings from config (unless silenced)
 		if (this.shouldShowStartupHeader()) {
 			const showDetails = this.shouldShowStartupDetails();
-			// Built on demand so the header follows theme changes. The logo's first line carries the version,
-			// its second line the first line of key hints. Terminals that cannot render the logo get a
-			// "Pion vX" line instead, with the key hints below it.
-			const showLogo = supportsPiLogo();
-			const withLogo = (hints: string) => {
-				if (!showLogo) return `${piWordmark()} ${theme.fg("dim", `v${this.version}`)}\n${hints}`;
+			const version = `v${this.version}`;
+			const withLogo = (hints: string, logoLayout: StartupLogoLayout) => {
+				const versionText = theme.fg("dim", version);
+				if (logoLayout === "text") return `${piWordmark()} ${versionText}\n${hints}`;
 				const [top, bottom] = piLogoLines();
-				return `${top} ${theme.fg("dim", `v${this.version}`)}\n${bottom} ${hints}`;
+				if (logoLayout === "stacked") return `${top}\n${bottom}\n${versionText}\n${hints}`;
+				return `${top} ${versionText}\n${bottom} ${hints}`;
 			};
 
 			// Build startup instructions using keybinding hint helpers
@@ -1166,55 +1207,67 @@ export class InteractiveMode {
 
 			const expandedInstructions = () =>
 				[
-					hint("app.interrupt", "to interrupt"),
-					hint("app.clear", "to clear"),
-					rawKeyHint(`${keyText("app.clear")} twice`, "to exit"),
-					hint("app.exit", "to exit (empty)"),
-					hint("app.suspend", "to suspend"),
-					keyHint("tui.editor.deleteToLineEnd", "to delete to end"),
-					hint("app.thinking.cycle", "to cycle thinking level"),
+					hint("app.interrupt", t("startup.interruptLong", "to interrupt")),
+					hint("app.clear", t("startup.clear", "to clear")),
+					rawKeyHint(
+						t("startup.twice", "{key} twice", { key: keyText("app.clear") }),
+						t("startup.exit", "to exit"),
+					),
+					hint("app.exit", t("startup.exitEmpty", "to exit (empty)")),
+					hint("app.suspend", t("startup.suspend", "to suspend")),
+					keyHint("tui.editor.deleteToLineEnd", t("startup.deleteEnd", "to delete to end")),
+					hint("app.thinking.cycle", t("startup.cycleThinking", "to cycle thinking level")),
 					rawKeyHint(
 						`${keyText("app.model.cycleForward")}/${keyText("app.model.cycleBackward")}`,
-						"to cycle models",
+						t("startup.cycleModels", "to cycle models"),
 					),
-					hint("app.model.select", "to select model"),
-					hint("app.tools.expand", "to expand tools"),
-					hint("app.thinking.toggle", "to expand thinking"),
-					hint("app.editor.external", "for external editor"),
-					rawKeyHint("/", "for commands"),
-					rawKeyHint("!", "to run bash"),
-					rawKeyHint("!!", "to run bash (no context)"),
-					hint("app.message.followUp", "to queue follow-up"),
-					hint("app.message.dequeue", "to edit all queued messages"),
-					hint("app.clipboard.pasteImage", "to paste files on macOS, images, or text"),
-					rawKeyHint("drop files", "to attach"),
+					hint("app.model.select", t("startup.selectModel", "to select model")),
+					hint("app.tools.expand", t("startup.tools", "to expand tools")),
+					hint("app.thinking.toggle", t("startup.thinking", "to expand thinking")),
+					hint("app.editor.external", t("startup.externalEditor", "for external editor")),
+					rawKeyHint("/", t("startup.commandsLong", "for commands")),
+					rawKeyHint("!", t("startup.bash", "to run bash")),
+					rawKeyHint("!!", t("startup.bashNoContext", "to run bash (no context)")),
+					hint("app.message.followUp", t("startup.followUp", "to queue follow-up")),
+					hint("app.message.dequeue", t("startup.dequeue", "to edit all queued messages")),
+					hint("app.clipboard.pasteImage", t("startup.paste", "to paste files on macOS, images, or text")),
+					rawKeyHint(t("startup.drop", "drop files"), t("startup.attach", "to attach")),
 				].join("\n");
 			const compactInstructions = () =>
 				[
-					hint("app.interrupt", "interrupt"),
-					rawKeyHint(`${keyText("app.clear")}/${keyText("app.exit")}`, "clear/exit"),
-					rawKeyHint("/", "commands"),
+					hint("app.interrupt", t("startup.interrupt", "interrupt")),
+					rawKeyHint(`${keyText("app.clear")}/${keyText("app.exit")}`, t("startup.clearExit", "clear/exit")),
+					rawKeyHint("/", t("startup.commands", "commands")),
 					rawKeyHint("!", "bash"),
-					hint("app.tools.expand", "more"),
+					hint("app.tools.expand", t("startup.more", "more")),
 				].join(theme.fg("muted", " · "));
 			const compactOnboarding = () =>
 				theme.fg(
 					"dim",
-					`Press ${keyText("app.tools.expand")} to show full startup help${showDetails ? " and loaded resources" : ""}.`,
+					showDetails
+						? t("startup.moreWithResources", "Press {key} to show full startup help and loaded resources.", {
+								key: keyText("app.tools.expand"),
+							})
+						: t("startup.moreHelp", "Press {key} to show full startup help.", {
+								key: keyText("app.tools.expand"),
+							}),
 				);
 			const onboarding = () =>
 				theme.fg(
 					"dim",
-					`${APP_DISPLAY_NAME} can explain its own features and look up its docs. Ask it how to use or extend ${APP_DISPLAY_NAME}.`,
+					t(
+						"startup.onboarding",
+						"{app} can explain its own features and look up its docs. Ask it how to use or extend {app}.",
+						{ app: APP_DISPLAY_NAME },
+					),
 				);
 			const header = new BuiltInHeader(
-				() => `${withLogo(compactInstructions())}\n${compactOnboarding()}\n\n${onboarding()}`,
-				() => `${withLogo(expandedInstructions())}\n\n${onboarding()}`,
+				(logoLayout) => `${withLogo(compactInstructions(), logoLayout)}\n${compactOnboarding()}\n\n${onboarding()}`,
+				(logoLayout) => `${withLogo(expandedInstructions(), logoLayout)}\n\n${onboarding()}`,
 				this.getStartupExpansionState(),
-				1,
-				0,
+				version,
 			);
-			if (showLogo) header.onLogoClick = (column, row) => playPiLogo3d(this.renderer, column, row);
+			header.onLogoClick = (column, row) => playPiLogo3d(this.renderer, column, row);
 			this.builtInHeader = header;
 
 			// Setup UI layout
@@ -2190,7 +2243,7 @@ export class InteractiveMode {
 						const result = await this.runtimeHost.fork(entryId, options);
 						if (!result.cancelled) {
 							this.editor.setText(result.selectedText ?? "");
-							this.showStatus("Forked to new session");
+							this.showStatus(t("session.forked", "Forked to new session"));
 						}
 						return { cancelled: result.cancelled };
 					} catch (error: unknown) {
@@ -2213,7 +2266,7 @@ export class InteractiveMode {
 					if (result.editorText && !this.editor.getText().trim()) {
 						this.editor.setText(result.editorText);
 					}
-					this.showStatus("Navigated to selected point");
+					this.showStatus(t("session.navigated", "Navigated to selected point"));
 					void this.flushCompactionQueue({ willRetry: false });
 					return { cancelled: false };
 				},
@@ -3412,7 +3465,7 @@ export class InteractiveMode {
 
 	private handleStartupSubmit(text: string): void {
 		this.editor.setText(text);
-		this.showStatus("Startup is still in progress");
+		this.showStatus(t("session.startupPending", "Startup is still in progress"));
 	}
 
 	private setupEditorSubmitHandler(): void {
@@ -3927,9 +3980,9 @@ export class InteractiveMode {
 				this.clearStatusIndicator("compaction");
 				if (event.aborted) {
 					if (event.reason === "manual") {
-						this.showError("Compaction cancelled");
+						this.showError(t("session.compactionCanceled", "Compaction cancelled"));
 					} else {
-						this.showStatus("Auto-compaction cancelled");
+						this.showStatus(t("session.compactionCancelled", "Auto-compaction cancelled"));
 					}
 				} else if (event.result) {
 					const entries = this.sessionManager.buildContextEntries();
@@ -4719,7 +4772,7 @@ export class InteractiveMode {
 
 	private handleCtrlZ(): void {
 		if (process.platform === "win32") {
-			this.showStatus("Suspend to background is not supported on Windows");
+			this.showStatus(t("session.windowsSuspend", "Suspend to background is not supported on Windows"));
 			return;
 		}
 
@@ -4790,9 +4843,9 @@ export class InteractiveMode {
 	private handleDequeue(): void {
 		const restored = this.restoreQueuedMessagesToEditor();
 		if (restored === 0) {
-			this.showStatus("No queued messages to restore");
+			this.showStatus(t("session.noQueuedMessages", "No queued messages to restore"));
 		} else {
-			this.showStatus(`Restored ${restored} queued message${restored > 1 ? "s" : ""} to editor`);
+			this.showStatus(restoredQueuedMessages(restored));
 		}
 	}
 
@@ -4810,7 +4863,7 @@ export class InteractiveMode {
 	private cycleThinkingLevel(): void {
 		const newLevel = this.session.cycleThinkingLevel();
 		if (newLevel === undefined) {
-			this.showStatus("Current model does not support thinking");
+			this.showStatus(t("session.noThinking", "Current model does not support thinking"));
 		} else {
 			this.footer.invalidate();
 			this.updateEditorBorderColor();
@@ -4907,13 +4960,25 @@ export class InteractiveMode {
 
 	showError(errorMessage: string): void {
 		this.chatContainer.addChild(new Spacer(1));
-		this.chatContainer.addChild(new ThemedText(() => theme.fg("error", `Error: ${errorMessage}`), this.outputPad, 0));
+		this.chatContainer.addChild(
+			new ThemedText(
+				() => theme.fg("error", t("cli.error", "Error: {message}", { message: errorMessage })),
+				this.outputPad,
+				0,
+			),
+		);
 		this.ui.requestRender();
 	}
 
 	showWarning(warningMessage: string): void {
 		this.chatContainer.addChild(new Spacer(1));
-		this.chatContainer.addChild(new ThemedText(() => theme.fg("warning", `Warning: ${warningMessage}`), 1, 0));
+		this.chatContainer.addChild(
+			new ThemedText(
+				() => theme.fg("warning", t("cli.warning", "Warning: {message}", { message: warningMessage })),
+				1,
+				0,
+			),
+		);
 		this.ui.requestRender();
 	}
 
@@ -5052,7 +5117,7 @@ export class InteractiveMode {
 		this.editor.addToHistory?.(text);
 		this.editor.setText("");
 		this.updatePendingMessagesDisplay();
-		this.showStatus("Queued message for after compaction");
+		this.showStatus(t("session.queuedAfterCompaction", "Queued message for after compaction"));
 	}
 
 	private isExtensionCommand(text: string): boolean {
@@ -5201,6 +5266,10 @@ export class InteractiveMode {
 			const defaultModel = defaultProvider && defaultModelId ? `${defaultProvider}/${defaultModelId}` : "not set";
 			selector = new SettingsSelectorComponent(
 				{
+					language: {
+						value: this.settingsManager.getLocale(),
+						onChange: (locale) => this.settingsManager.setLocale(locale),
+					},
 					autoCompact: this.session.autoCompactionEnabled,
 					defaultModel,
 					currentModel: this.session.model,
@@ -5390,7 +5459,7 @@ export class InteractiveMode {
 					onTuiModeChange: (mode) => {
 						if (!this.switchTuiMode(mode)) {
 							selector?.getSettingsList().updateValue("tui-mode", this.ui.mode);
-							this.showStatus("Close active overlays before changing TUI mode");
+							this.showStatus(t("session.closeOverlays", "Close active overlays before changing TUI mode"));
 							return;
 						}
 						this.settingsManager.setTuiMode(mode);
@@ -5510,7 +5579,7 @@ export class InteractiveMode {
 		const cachedMatch = findExactModelReferenceMatch(searchTerm, cachedModels);
 		if (cachedMatch || this.session.scopedModels.length > 0) return cachedMatch;
 
-		this.showStatus("Refreshing model catalogs…");
+		this.showStatus(t("session.refreshingModels", "Refreshing model catalogs…"));
 		const controller = new AbortController();
 		let timedOut = false;
 		const timeout = setTimeout(() => {
@@ -5520,7 +5589,7 @@ export class InteractiveMode {
 		try {
 			const result = await refreshModelCatalogs(this.session.modelRuntime, controller.signal);
 			if (result.aborted && timedOut) {
-				this.showWarning("Model refresh timed out; searching cached models.");
+				this.showWarning(t("session.modelRefreshTimeout", "Model refresh timed out; searching cached models."));
 			} else if (result.errors.size > 0) {
 				this.showWarning(`Could not refresh ${[...result.errors.keys()].join(", ")}; searching cached models.`);
 			}
@@ -5730,7 +5799,7 @@ export class InteractiveMode {
 							enabledIds.every((id) => availableModelIds.has(id));
 						const newPatterns = enabledIds === null || allEnabled ? undefined : enabledIds;
 						this.settingsManager.setEnabledModels(newPatterns ? [...newPatterns] : undefined);
-						this.showStatus("Model selection saved to settings");
+						this.showStatus(t("session.savedModel", "Model selection saved to settings"));
 					},
 					onCancel: () => {
 						done();
@@ -5789,7 +5858,7 @@ export class InteractiveMode {
 		const userMessages = this.session.getUserMessagesForForking();
 
 		if (userMessages.length === 0) {
-			this.showStatus("No messages to fork from");
+			this.showStatus(t("session.nothingToFork", "No messages to fork from"));
 			return;
 		}
 
@@ -5808,7 +5877,7 @@ export class InteractiveMode {
 						}
 
 						this.editor.setText(result.selectedText ?? "");
-						this.showStatus("Forked to new session");
+						this.showStatus(t("session.forked", "Forked to new session"));
 					} catch (error: unknown) {
 						this.showError(error instanceof Error ? error.message : String(error));
 					}
@@ -5826,7 +5895,7 @@ export class InteractiveMode {
 	private async handleCloneCommand(): Promise<void> {
 		const leafId = this.sessionManager.getLeafId();
 		if (!leafId) {
-			this.showStatus("Nothing to clone yet");
+			this.showStatus(t("session.nothingToClone", "Nothing to clone yet"));
 			return;
 		}
 
@@ -5838,7 +5907,7 @@ export class InteractiveMode {
 			}
 
 			this.editor.setText("");
-			this.showStatus("Cloned to new session");
+			this.showStatus(t("session.cloned", "Cloned to new session"));
 		} catch (error: unknown) {
 			this.showError(error instanceof Error ? error.message : String(error));
 		}
@@ -5850,7 +5919,7 @@ export class InteractiveMode {
 		const initialFilterMode = this.settingsManager.getTreeFilterMode();
 
 		if (tree.length === 0) {
-			this.showStatus("No entries in session");
+			this.showStatus(t("session.empty", "No entries in session"));
 			return;
 		}
 
@@ -5863,7 +5932,7 @@ export class InteractiveMode {
 					// Selecting the current leaf is a no-op (already there)
 					if (entryId === this.sessionManager.getLeafId()) {
 						done();
-						this.showStatus("Already at this point");
+						this.showStatus(t("session.alreadyHere", "Already at this point"));
 						return;
 					}
 
@@ -5913,7 +5982,10 @@ export class InteractiveMode {
 					// Recheck after the dialogs and streaming abort, before replacing another operation's UI.
 					if (this.session.isCompacting) {
 						this.showError(
-							"Wait for the current compaction or tree navigation to finish before navigating the session tree.",
+							t(
+								"session.treeBusy",
+								"Wait for the current compaction or tree navigation to finish before navigating the session tree.",
+							),
 						);
 						return;
 					}
@@ -5940,12 +6012,12 @@ export class InteractiveMode {
 
 						if (result.aborted) {
 							// Summarization aborted - re-show tree selector with same selection
-							this.showStatus("Branch summarization cancelled");
+							this.showStatus(t("session.branchSummaryCancelled", "Branch summarization cancelled"));
 							this.showTreeSelector(entryId);
 							return;
 						}
 						if (result.cancelled) {
-							this.showStatus("Navigation cancelled");
+							this.showStatus(t("session.navigationCancelled", "Navigation cancelled"));
 							return;
 						}
 
@@ -5955,7 +6027,7 @@ export class InteractiveMode {
 						if (result.editorText && !this.editor.getText().trim()) {
 							this.editor.setText(result.editorText);
 						}
-						this.showStatus("Navigated to selected point");
+						this.showStatus(t("session.navigated", "Navigated to selected point"));
 						void this.flushCompactionQueue({ willRetry: false });
 					} catch (error) {
 						this.showError(error instanceof Error ? error.message : String(error));
@@ -5979,12 +6051,12 @@ export class InteractiveMode {
 			);
 			selector.onCopy = async (text) => {
 				if (!text) {
-					this.showError("Selected entry has no text to copy");
+					this.showError(t("session.copyEmpty", "Selected entry has no text to copy"));
 					return;
 				}
 				try {
 					await copyToClipboard(text);
-					this.showStatus("Copied selected message to clipboard");
+					this.showStatus(t("session.copiedSelected", "Copied selected message to clipboard"));
 				} catch (error) {
 					this.showError(error instanceof Error ? error.message : String(error));
 				}
@@ -6049,7 +6121,7 @@ export class InteractiveMode {
 			if (result.cancelled) {
 				return result;
 			}
-			this.showStatus("Resumed session");
+			this.showStatus(t("session.resumed", "Resumed session"));
 			return result;
 		} catch (error: unknown) {
 			if (error instanceof MissingSessionCwdError) {
@@ -6066,7 +6138,7 @@ export class InteractiveMode {
 					case "fork":
 						return this.switchToForkedSession(sessionPath, error.issue.fallbackCwd, options);
 					case undefined:
-						this.showStatus("Resume cancelled");
+						this.showStatus(t("session.resumeCancelled", "Resume cancelled"));
 						return { cancelled: true };
 				}
 			}
@@ -6206,7 +6278,7 @@ export class InteractiveMode {
 		if (radiusLabel) options.push(radiusLabel);
 
 		if (options.length === 0) {
-			this.showStatus("No login methods available.");
+			this.showStatus(t("session.noLoginMethods", "No login methods available."));
 			return;
 		}
 
@@ -6318,7 +6390,10 @@ export class InteractiveMode {
 		}
 		if (providerOptions.length === 0) {
 			this.showStatus(
-				"No stored credentials to remove. /logout only removes credentials saved by /login; environment variables and models.json config are unchanged.",
+				t(
+					"session.noCredentials",
+					"No stored credentials to remove. /logout only removes credentials saved by /login; environment variables and models.json config are unchanged.",
+				),
 			);
 			return;
 		}
@@ -6374,33 +6449,42 @@ export class InteractiveMode {
 		const actionLabel = authType === "oauth" ? `Logged in to ${providerName}` : `Saved API key for ${providerName}`;
 
 		const session = this.session;
-		// Dynamic catalogs may be empty until the first authenticated network refresh.
+		const isVega = providerId === "vega";
+		const defaultModelId = isVega
+			? "openrouter/free"
+			: hasDefaultModelProvider(providerId)
+				? defaultModelPerProvider[providerId]
+				: undefined;
+		// VEGA's cached catalog may describe a different key, even if it contains the preferred model.
 		const deferSelection =
 			isUnknownModel(previousModel) &&
-			hasDefaultModelProvider(providerId) &&
-			!session.modelRuntime
-				.getAvailableSnapshot()
-				.some((model) => model.provider === providerId && model.id === defaultModelPerProvider[providerId]);
+			(isVega ||
+				(defaultModelId !== undefined &&
+					!session.modelRuntime
+						.getAvailableSnapshot()
+						.some((model) => model.provider === providerId && model.id === defaultModelId)));
 		const finishAuthentication = async () => {
 			let selectedModel: Model<any> | undefined;
 			let selectionError: string | undefined;
+			let offerModelPicker = false;
 			if (isUnknownModel(previousModel)) {
 				const availableModels = this.session.modelRuntime.getAvailableSnapshot();
 				const providerModels = availableModels.filter((model) => model.provider === providerId);
 				// Matches LLAMA_PROVIDER_ID from extensions/llama/provider.ts; kept inline to avoid coupling interactive mode to the built-in extension.
 				if (providerId === "llama.cpp") {
 					selectionError = llamaCppPostLoginGuidance(actionLabel, providerModels.length);
-				} else if (!hasDefaultModelProvider(providerId)) {
+				} else if (!defaultModelId) {
 					selectionError = `${actionLabel}, but no default model is configured for provider "${providerId}". Use /model to select a model.`;
 				} else if (providerModels.length === 0) {
 					selectionError = `${actionLabel}, but no models are available for that provider. Use /model to select a model.`;
 				} else {
-					const defaultModelId = defaultModelPerProvider[providerId];
 					// Radius catalogs vary by account; prefer balanced, then use catalog order.
 					selectedModel =
 						providerModels.find((model) => model.id === defaultModelId) ??
 						(providerId === "radius" ? providerModels[0] : undefined);
-					if (!selectedModel) {
+					if (!selectedModel && isVega) {
+						offerModelPicker = true;
+					} else if (!selectedModel) {
 						selectionError = `${actionLabel}, but its default model "${defaultModelId}" is not available. Use /model to select a model.`;
 					} else {
 						try {
@@ -6424,6 +6508,12 @@ export class InteractiveMode {
 				this.showStatus(`${actionLabel}. Credentials saved to ${getAuthPath()}`);
 				if (selectionError) {
 					this.showError(selectionError);
+				} else if (offerModelPicker) {
+					if (this.renderer.getFocusedComponent() === this.editor) {
+						this.showModelSelector("vega/");
+					} else {
+						this.showStatus(t("session.selectVega", "Use /model vega/ to select a VEGA model."));
+					}
 				} else {
 					void this.maybeWarnAboutAnthropicSubscriptionAuth();
 				}
@@ -6440,13 +6530,25 @@ export class InteractiveMode {
 		void session.modelRuntime
 			.refresh({ providers: [providerId], signal: controller.signal })
 			.then(async (result) => {
+				const refreshError = result.errors.get(providerId);
 				if (result.aborted) {
-					this.showWarning(`${actionLabel}, but its model catalog refresh timed out; using cached models.`);
+					this.showWarning(
+						`${actionLabel}, but its model catalog refresh timed out${isVega ? ". Use /model to retry." : "; using cached models."}`,
+					);
+				} else if (isVega && refreshError) {
+					this.showWarning(
+						`${actionLabel}, but its model catalog could not be refreshed: ${refreshError.message}. Use /model to retry.`,
+					);
 				} else if (result.errors.size > 0) {
 					this.showWarning(`${actionLabel}, but its model catalog could not be refreshed; using cached models.`);
 				}
 				// Do not replace a model or session selected while the refresh was running.
-				if (deferSelection && this.session === session && session.model === previousModel) {
+				if (
+					deferSelection &&
+					(!isVega || (!result.aborted && !refreshError)) &&
+					this.session === session &&
+					session.model === previousModel
+				) {
 					await finishAuthentication();
 				}
 				this.updateAvailableProviderCount();
@@ -6714,11 +6816,11 @@ export class InteractiveMode {
 
 	private async handleReloadCommand(): Promise<void> {
 		if (this.session.isStreaming) {
-			this.showWarning("Wait for the current response to finish before reloading.");
+			this.showWarning(t("session.reloadBusy", "Wait for the current response to finish before reloading."));
 			return;
 		}
 		if (this.session.isCompacting) {
-			this.showWarning("Wait for compaction to finish before reloading.");
+			this.showWarning(t("session.reloadCompacting", "Wait for compaction to finish before reloading."));
 			return;
 		}
 
@@ -6852,13 +6954,13 @@ export class InteractiveMode {
 	private async handleImportCommand(text: string): Promise<void> {
 		const inputPath = this.getPathCommandArgument(text, "/import");
 		if (!inputPath) {
-			this.showError("Usage: /import <path.jsonl>");
+			this.showError(t("session.importUsage", "Usage: /import <path.jsonl>"));
 			return;
 		}
 
 		const confirmed = await this.showExtensionConfirm("Import session", `Replace current session with ${inputPath}?`);
 		if (!confirmed) {
-			this.showStatus("Import cancelled");
+			this.showStatus(t("session.importCancelled", "Import cancelled"));
 			return;
 		}
 
@@ -6866,7 +6968,7 @@ export class InteractiveMode {
 			this.clearStatusIndicator();
 			const result = await this.runtimeHost.importFromJsonl(inputPath);
 			if (result.cancelled) {
-				this.showStatus("Import cancelled");
+				this.showStatus(t("session.importCancelled", "Import cancelled"));
 				return;
 			}
 			this.showStatus(`Session imported from: ${inputPath}`);
@@ -6875,16 +6977,20 @@ export class InteractiveMode {
 				switch (await this.promptForMissingSessionCwd(error)) {
 					case "continue": {
 						const result = await this.runtimeHost.importFromJsonl(inputPath, error.issue.fallbackCwd);
-						this.showStatus(result.cancelled ? "Import cancelled" : `Session imported from: ${inputPath}`);
+						this.showStatus(
+							result.cancelled
+								? t("session.importCancelled", "Import cancelled")
+								: `Session imported from: ${inputPath}`,
+						);
 						return;
 					}
 					case "fork": {
 						const result = await this.switchToForkedSession(inputPath, error.issue.fallbackCwd);
-						if (result.cancelled) this.showStatus("Import cancelled");
+						if (result.cancelled) this.showStatus(t("session.importCancelled", "Import cancelled"));
 						return;
 					}
 					case undefined:
-						this.showStatus("Import cancelled");
+						this.showStatus(t("session.importCancelled", "Import cancelled"));
 						return;
 				}
 			}
@@ -6937,7 +7043,7 @@ export class InteractiveMode {
 
 		const text = this.session.getLastAssistantText();
 		if (!text) {
-			this.showError("No agent messages to copy yet.");
+			this.showError(t("session.copyNoMessages", "No agent messages to copy yet."));
 			return;
 		}
 
@@ -6946,7 +7052,7 @@ export class InteractiveMode {
 			if (options.flashConfirmation && this.ui instanceof TuiAltScreen) {
 				this.ui.flash("Copied!");
 			} else {
-				this.showStatus("Copied last agent message to clipboard");
+				this.showStatus(t("session.copiedLast", "Copied last agent message to clipboard"));
 			}
 		} catch (error) {
 			this.showError(error instanceof Error ? error.message : String(error));
@@ -6961,7 +7067,7 @@ export class InteractiveMode {
 				this.chatContainer.addChild(new Spacer(1));
 				this.chatContainer.addChild(new ThemedText(() => theme.fg("dim", `Session name: ${currentName}`), 1, 0));
 			} else {
-				this.showWarning("Usage: /name <name>");
+				this.showWarning(t("session.nameUsage", "Usage: /name <name>"));
 			}
 			this.ui.requestRender();
 			return;

@@ -2,6 +2,7 @@ import type { AgentState } from "@earendil-works/pi-agent-core";
 import { existsSync, readFileSync, writeFileSync } from "fs";
 import { basename, join } from "path";
 import { APP_NAME, getExportTemplateDir } from "../../config.ts";
+import { getHtmlUiMessages, getUiLocale } from "../../i18n/ui.ts";
 import { getResolvedThemeColors, getThemeExportColors } from "../../modes/interactive/theme/theme.ts";
 import { normalizePath, resolvePath } from "../../utils/paths.ts";
 import type { ToolDefinition } from "../extensions/types.ts";
@@ -158,7 +159,9 @@ function generateHtml(sessionData: SessionData, themeName?: string): string {
 	const infoBg = themeExport.infoBg ?? derivedExportColors.infoBg;
 
 	// Base64 encode session data to avoid escaping issues
-	const sessionDataBase64 = Buffer.from(JSON.stringify(sessionData)).toString("base64");
+	const sessionDataBase64 = Buffer.from(JSON.stringify({ ...sessionData, uiMessages: getHtmlUiMessages() })).toString(
+		"base64",
+	);
 
 	// Every value is passed through a function: a replacement string expands "$$" and "$&", which the
 	// viewer script ("$${totalCost...}") and highlight.js contain, so they would be inserted changed.
@@ -171,6 +174,7 @@ function generateHtml(sessionData: SessionData, themeName?: string): string {
 		.replace("{{INFO_BG}}", () => infoBg);
 
 	return template
+		.replace("{{LANG}}", getUiLocale())
 		.replace("{{CSS}}", () => css)
 		.replace("{{JS}}", () => templateJs)
 		.replace("{{SESSION_DATA}}", () => sessionDataBase64)

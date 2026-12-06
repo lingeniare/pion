@@ -69,6 +69,11 @@ export function isPathWithin(parent: string, child: string): boolean {
 	return childKey.startsWith(parentKey.endsWith(pathSep) ? parentKey : `${parentKey}${pathSep}`);
 }
 
+/** Convert platform path separators to `/` for patterns stored in settings and matched portably. */
+export function toPosixPath(path: string): string {
+	return path.split(sep).join("/");
+}
+
 /** Replace a leading home directory with `~` for display. Relative paths are returned unchanged. */
 export function shortenHomePath(path: string, homeDir: string = homedir()): string {
 	const pathApi = getPlatformPathApi();

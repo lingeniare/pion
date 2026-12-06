@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import lockfile from "proper-lockfile";
 import { CONFIG_DIR_NAME } from "../config.ts";
@@ -191,8 +191,13 @@ function withTrustFileLock<T>(path: string, fn: () => T): T {
  * trusted user resource and is ignored here, even when cwd is $HOME.
  */
 export function hasTrustRequiringProjectResources(cwd: string): boolean {
-	const homeDir = canonicalizePath(resolvePath(process.env.HOME || homedir()));
-	const userAgentsSkillsDir = join(homeDir, ".agents", "skills");
+	const homeDirs = [process.env.HOME || homedir(), homedir()];
+	try {
+		homeDirs.push(userInfo().homedir);
+	} catch {
+		// os.userInfo() throws when the account database is unreachable; env-based homes still apply.
+	}
+	const userAgentsSkillsDirs = homeDirs.map((home) => join(canonicalizePath(resolvePath(home)), ".agents", "skills"));
 	let currentDir = canonicalizePath(resolvePath(cwd));
 
 	const configDir = join(currentDir, CONFIG_DIR_NAME);
@@ -202,7 +207,10 @@ export function hasTrustRequiringProjectResources(cwd: string): boolean {
 
 	while (true) {
 		const agentsSkillsDir = join(currentDir, ".agents", "skills");
-		if (!pathsEqual(agentsSkillsDir, userAgentsSkillsDir) && existsSync(agentsSkillsDir)) {
+		if (
+			!userAgentsSkillsDirs.some((userDir) => pathsEqual(agentsSkillsDir, userDir)) &&
+			existsSync(agentsSkillsDir)
+		) {
 			return true;
 		}
 

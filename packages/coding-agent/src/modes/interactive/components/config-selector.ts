@@ -18,7 +18,7 @@ import { CONFIG_DIR_NAME } from "../../../config.ts";
 import type { PathMetadata, ResolvedPaths, ResolvedResource } from "../../../core/package-manager.ts";
 import type { PackageSource, SettingsManager } from "../../../core/settings-manager.ts";
 import { BUILTIN_PATH_PREFIX, getResourcePathKey } from "../../../core/source-info.ts";
-import { isLocalPath, resolvePath, shortenHomePath } from "../../../utils/paths.ts";
+import { isLocalPath, resolvePath, shortenHomePath, toPosixPath } from "../../../utils/paths.ts";
 import { theme } from "../theme/theme.ts";
 import { DynamicBorder } from "./dynamic-border.ts";
 import { keyHint, rawKeyHint } from "./keybinding-hints.ts";
@@ -781,12 +781,18 @@ class ResourceList implements Component, Focusable {
 
 	private getTopLevelOverridePatterns(item: ResourceItem, scope: SettingsScope): Set<string> {
 		const baseDir = this.getTopLevelBaseDir(scope);
+		const rel = relative(baseDir, item.path);
 		const patterns = new Set<string>([
 			this.getResourcePatternForScope(item, scope),
 			item.path,
-			relative(baseDir, item.path),
+			rel,
+			toPosixPath(rel),
 		]);
-		if (item.metadata.baseDir) patterns.add(relative(item.metadata.baseDir, item.path));
+		if (item.metadata.baseDir) {
+			const baseRel = relative(item.metadata.baseDir, item.path);
+			patterns.add(baseRel);
+			patterns.add(toPosixPath(baseRel));
+		}
 		return patterns;
 	}
 
@@ -794,7 +800,7 @@ class ResourceList implements Component, Focusable {
 		const sourceScope = this.getItemScope(item);
 		if (scope !== sourceScope || item.metadata.source === "builtin") return item.path;
 		const baseDir = item.metadata.baseDir ?? this.getTopLevelBaseDir(sourceScope);
-		return relative(baseDir, item.path);
+		return toPosixPath(relative(baseDir, item.path));
 	}
 
 	private createPackageOverrideSource(item: ResourceItem): PackageSource {
@@ -852,12 +858,12 @@ class ResourceList implements Component, Focusable {
 		if (item.metadata.source === "builtin") return item.path;
 		const scope = item.metadata.scope as "user" | "project";
 		const baseDir = item.metadata.baseDir ?? this.getTopLevelBaseDir(scope);
-		return relative(baseDir, item.path);
+		return toPosixPath(relative(baseDir, item.path));
 	}
 
 	private getPackageResourcePattern(item: ResourceItem): string {
 		const baseDir = item.metadata.baseDir ?? dirname(item.path);
-		return relative(baseDir, item.path);
+		return toPosixPath(relative(baseDir, item.path));
 	}
 }
 

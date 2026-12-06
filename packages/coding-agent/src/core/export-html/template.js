@@ -13,6 +13,19 @@
       }
       const data = JSON.parse(new TextDecoder('utf-8').decode(bytes));
       const { header, entries, leafId: defaultLeafId, systemPrompt, tools, renderedTools } = data;
+      const uiMessages = data.uiMessages || {};
+      const htmlText = (key, en) => {
+        const entry = Object.hasOwn(uiMessages, key) ? uiMessages[key] : undefined;
+        return entry?.en === en ? entry.ru : en;
+      };
+      for (const element of document.querySelectorAll('[data-i18n]')) {
+        const attribute = element.dataset.i18nAttribute;
+        if (attribute) {
+          element.setAttribute(attribute, htmlText(element.dataset.i18n, element.getAttribute(attribute)));
+        } else {
+          element.textContent = htmlText(element.dataset.i18n, element.textContent);
+        }
+      }
 
       // ============================================================
       // URL PARAMETER HANDLING
@@ -1277,7 +1290,7 @@
        * Render the copy-link button HTML for a message.
        */
       function renderCopyLinkButton(entryId) {
-        return `<button class="copy-link-btn" data-entry-id="${escapeHtml(entryId)}" title="Copy link to this message">
+        return `<button class="copy-link-btn" data-entry-id="${escapeHtml(entryId)}" title="${escapeHtml(htmlText('html.copyLink', 'Copy link to this message'))}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
             <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
@@ -1404,8 +1417,8 @@
             let html = '';
             if (isLeadingSystemEntry(entry)) {
               const text = getSystemMessageText(msg);
-              if (text) html += renderSystemPromptBlock('System Prompt', text);
-              html += renderToolsList('Available Tools', msg.toolsAdded);
+              if (text) html += renderSystemPromptBlock(htmlText('html.systemPrompt', 'System Prompt'), text);
+              html += renderToolsList(htmlText('html.availableTools', 'Available Tools'), msg.toolsAdded);
             } else {
               const text = renderSystemMessageUpdate(msg);
               const changes = describeSystemUpdate(msg);
@@ -1523,31 +1536,31 @@
 
         let html = `
           <div class="header">
-            <h1>Session: ${escapeHtml(header?.id || 'unknown')}</h1>
+            <h1>${escapeHtml(htmlText('html.session', 'Session:'))} ${escapeHtml(header?.id || htmlText('html.unknown', 'unknown'))}</h1>
             <div class="help-bar">
-              <span class="help-hint">T toggle thinking · O toggle tools · H toggle hidden messages</span>
+              <span class="help-hint">${escapeHtml(htmlText('html.shortcuts', 'T toggle thinking · O toggle tools · H toggle hidden messages'))}</span>
               <div class="help-actions">
-                <button type="button" class="header-toggle-btn" data-action="toggle-thinking" aria-pressed="${thinkingExpanded}" title="Toggle thinking (T)">Toggle thinking</button>
-                <button type="button" class="header-toggle-btn" data-action="toggle-tools" aria-pressed="${toolOutputsExpanded}" title="Toggle tools (O)">Toggle tools</button>
-                <button type="button" class="header-toggle-btn" data-action="toggle-hidden-messages" aria-pressed="${showHiddenMessages}" title="Show custom messages marked as hidden in the terminal (H).">${showHiddenMessages ? 'Hide hidden messages' : 'Show hidden messages'}</button>
-                <button type="button" class="download-json-btn" onclick="downloadSessionJson()" title="Download session as JSONL">↓ JSONL</button>
+                <button type="button" class="header-toggle-btn" data-action="toggle-thinking" aria-pressed="${thinkingExpanded}" title="${escapeHtml(htmlText('html.thinkingHint', 'Toggle thinking (T)'))}">${escapeHtml(htmlText('html.thinking', 'Toggle thinking'))}</button>
+                <button type="button" class="header-toggle-btn" data-action="toggle-tools" aria-pressed="${toolOutputsExpanded}" title="${escapeHtml(htmlText('html.toolsHint', 'Toggle tools (O)'))}">${escapeHtml(htmlText('html.tools', 'Toggle tools'))}</button>
+                <button type="button" class="header-toggle-btn" data-action="toggle-hidden-messages" aria-pressed="${showHiddenMessages}" title="${escapeHtml(htmlText('html.hiddenHint', 'Show custom messages marked as hidden in the terminal (H).'))}">${showHiddenMessages ? escapeHtml(htmlText('html.hideHidden', 'Hide hidden messages')) : escapeHtml(htmlText('html.showHidden', 'Show hidden messages'))}</button>
+                <button type="button" class="download-json-btn" onclick="downloadSessionJson()" title="${escapeHtml(htmlText('html.download', 'Download session as JSONL'))}">↓ JSONL</button>
               </div>
             </div>
             <div class="header-info">
-              <div class="info-item"><span class="info-label">Date:</span><span class="info-value">${header?.timestamp ? new Date(header.timestamp).toLocaleString() : 'unknown'}</span></div>
-              <div class="info-item"><span class="info-label">Models:</span><span class="info-value">${escapeHtml(globalStats.models.join(', ') || 'unknown')}</span></div>
-              <div class="info-item"><span class="info-label">Messages:</span><span class="info-value">${msgParts.join(', ') || '0'}</span></div>
-              <div class="info-item"><span class="info-label">Tool Calls:</span><span class="info-value">${globalStats.toolCalls}</span></div>
-              <div class="info-item"><span class="info-label">Tokens:</span><span class="info-value">${tokenParts.join(' ') || '0'}</span></div>
-              <div class="info-item"><span class="info-label">Cost:</span><span class="info-value">$${totalCost.toFixed(3)}</span></div>
+              <div class="info-item"><span class="info-label">${escapeHtml(htmlText('html.date', 'Date:'))}</span><span class="info-value">${header?.timestamp ? new Date(header.timestamp).toLocaleString(document.documentElement.lang) : htmlText('html.unknown', 'unknown')}</span></div>
+              <div class="info-item"><span class="info-label">${escapeHtml(htmlText('html.models', 'Models:'))}</span><span class="info-value">${escapeHtml(globalStats.models.join(', ') || htmlText('html.unknown', 'unknown'))}</span></div>
+              <div class="info-item"><span class="info-label">${escapeHtml(htmlText('html.messages', 'Messages:'))}</span><span class="info-value">${msgParts.join(', ') || '0'}</span></div>
+              <div class="info-item"><span class="info-label">${escapeHtml(htmlText('html.toolCalls', 'Tool Calls:'))}</span><span class="info-value">${globalStats.toolCalls}</span></div>
+              <div class="info-item"><span class="info-label">${escapeHtml(htmlText('html.tokens', 'Tokens:'))}</span><span class="info-value">${tokenParts.join(' ') || '0'}</span></div>
+              <div class="info-item"><span class="info-label">${escapeHtml(htmlText('html.cost', 'Cost:'))}</span><span class="info-value">$${totalCost.toFixed(3)}</span></div>
             </div>
           </div>`;
 
         // Sessions with system entries render the prompt and tools in the transcript, where they
         // occur. Older sessions have none, so fall back to the exporting agent's current state.
         if (!hasSystemEntries) {
-          if (systemPrompt) html += renderSystemPromptBlock('System Prompt', systemPrompt);
-          html += renderToolsList('Available Tools', tools);
+          if (systemPrompt) html += renderSystemPromptBlock(htmlText('html.systemPrompt', 'System Prompt'), systemPrompt);
+          html += renderToolsList(htmlText('html.availableTools', 'Available Tools'), tools);
         }
 
         return html;

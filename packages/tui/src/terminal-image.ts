@@ -821,10 +821,12 @@ export function hyperlink(text: string, url: string): string {
 /** Shorten home-prefixed absolute paths to ~/... for compact display. */
 function shortenImagePath(filename: string): string {
 	const home = homedir();
-	if (home && (filename === home || filename.startsWith(`${home}/`) || filename.startsWith(`${home}\\`))) {
-		return `~${filename.slice(home.length)}`;
-	}
-	return filename;
+	if (!home) return filename;
+	// Compare with separators normalized: USERPROFILE may contain either style on Windows.
+	const homeKey = home.replaceAll("\\", "/").replace(/\/+$/, "");
+	const fileKey = filename.replaceAll("\\", "/");
+	if (!homeKey || (fileKey !== homeKey && !fileKey.startsWith(`${homeKey}/`))) return filename;
+	return `~${fileKey.slice(homeKey.length)}`;
 }
 
 /**

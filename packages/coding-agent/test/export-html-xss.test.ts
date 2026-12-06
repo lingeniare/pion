@@ -61,7 +61,7 @@ describe("export HTML markdown link sanitization", () => {
 
 	it("escapes model names in the exported header", () => {
 		// Assistant message provider/model values are collected from the session and rendered with innerHTML.
-		expect(templateJs).not.toMatch(/\$\{globalStats\.models\.join\(', '\) \|\| 'unknown'\}/);
-		expect(templateJs).toMatch(/\$\{escapeHtml\(globalStats\.models\.join\(', '\) \|\| 'unknown'\)\}/);
+		expect(templateJs).not.toMatch(/\$\{globalStats\.models\.join\(/);
+		expect(templateJs).toMatch(/\$\{escapeHtml\(globalStats\.models\.join\(', '\) \|\| htmlText\(/);
 	});
 });

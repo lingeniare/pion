@@ -33,6 +33,13 @@ export interface SettingsListTheme {
 
 export interface SettingsListOptions {
 	enableSearch?: boolean;
+	text?: {
+		empty: string;
+		noMatch: string;
+		searchHint: string;
+		keysHint: (confirm: string, cancel: string) => string;
+	};
+	valueLabel?: (value: string) => string;
 }
 
 export class SettingsList implements Component {
@@ -47,6 +54,7 @@ export class SettingsList implements Component {
 	private onCancel: () => void;
 	private searchInput?: Input;
 	private searchEnabled: boolean;
+	private readonly options: SettingsListOptions;
 
 	// Submenu state
 	private submenuComponent: Component | null = null;
@@ -67,6 +75,7 @@ export class SettingsList implements Component {
 		this.theme = theme;
 		this.onChange = onChange;
 		this.onCancel = onCancel;
+		this.options = options;
 		this.searchEnabled = options.enableSearch ?? false;
 		if (this.searchEnabled) {
 			this.searchInput = new Input();
@@ -112,7 +121,7 @@ export class SettingsList implements Component {
 		}
 
 		if (this.items.length === 0) {
-			lines.push(this.theme.hint("  No settings available"));
+			lines.push(this.theme.hint(`  ${this.options.text?.empty ?? "No settings available"}`));
 			if (this.searchEnabled) {
 				this.addHintLine(lines, width);
 			}
@@ -121,7 +130,9 @@ export class SettingsList implements Component {
 
 		const displayItems = this.getDisplayItems();
 		if (displayItems.length === 0) {
-			lines.push(truncateToWidth(this.theme.hint("  No matching settings"), width));
+			lines.push(
+				truncateToWidth(this.theme.hint(`  ${this.options.text?.noMatch ?? "No matching settings"}`), width),
+			);
 			this.addHintLine(lines, width);
 			return lines;
 		}
@@ -130,7 +141,11 @@ export class SettingsList implements Component {
 		const { startIndex, endIndex } = this.getVisibleRange(displayItems);
 
 		// Calculate max label width for alignment
-		const maxLabelWidth = Math.min(36, Math.max(...this.items.map((item) => visibleWidth(item.label))));
+		const maxLabelWidth = Math.min(
+			36,
+			Math.floor(width * 0.7),
+			Math.max(...this.items.map((item) => visibleWidth(item.label))),
+		);
 
 		// Render visible items
 		for (let i = startIndex; i < endIndex; i++) {
@@ -142,7 +157,8 @@ export class SettingsList implements Component {
 			const prefixWidth = visibleWidth(prefix);
 
 			// Pad label to align values
-			const labelPadded = item.label + " ".repeat(Math.max(0, maxLabelWidth - visibleWidth(item.label)));
+			const label = truncateToWidth(item.label, maxLabelWidth);
+			const labelPadded = label + " ".repeat(Math.max(0, maxLabelWidth - visibleWidth(label)));
 			const labelText = this.theme.label(labelPadded, isSelected);
 
 			// Calculate space for value
@@ -150,7 +166,8 @@ export class SettingsList implements Component {
 			const usedWidth = prefixWidth + maxLabelWidth + visibleWidth(separator);
 			const valueMaxWidth = width - usedWidth - 2;
 
-			const valueText = this.theme.value(truncateToWidth(item.currentValue, valueMaxWidth, ""), isSelected);
+			const value = this.options.valueLabel?.(item.currentValue) ?? item.currentValue;
+			const valueText = this.theme.value(truncateToWidth(value, valueMaxWidth, ""), isSelected);
 
 			lines.push(truncateToWidth(prefix + labelText + separator + valueText, width));
 		}
@@ -323,11 +340,13 @@ export class SettingsList implements Component {
 	private addHintLine(lines: string[], width: number): void {
 		const kb = getKeybindings();
 		const confirm = [...kb.getKeys("tui.select.confirm"), "space"].join("/");
-		const keysHint = `${confirm} to change · ${kb.getKeys("tui.select.cancel").join("/")} to cancel`;
+		const cancel = kb.getKeys("tui.select.cancel").join("/");
+		const keysHint = this.options.text?.keysHint(confirm, cancel) ?? `${confirm} to change · ${cancel} to cancel`;
+		const searchHint = this.options.text?.searchHint ?? "Type to search";
 		lines.push("");
 		lines.push(
 			truncateToWidth(
-				this.theme.hint(this.searchEnabled ? `  Type to search · ${keysHint}` : `  ${keysHint}`),
+				this.theme.hint(this.searchEnabled ? `  ${searchHint} · ${keysHint}` : `  ${keysHint}`),
 				width,
 			),
 		);

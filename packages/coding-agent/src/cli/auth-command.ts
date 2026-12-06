@@ -1,5 +1,6 @@
 import type { AuthResult } from "@earendil-works/pi-ai";
-import { APP_NAME } from "../config.ts";
+import { APP_NAME, getAuthPath } from "../config.ts";
+import { t } from "../i18n/ui.ts";
 import type { Args } from "./args.ts";
 
 export type AuthCommandKind = "check" | "api_key" | "bearer_token";
@@ -37,36 +38,36 @@ export function isAuthCommandHelp(args: string[]): boolean {
 }
 
 export function printAuthCommandHelp(): void {
-	console.log(`Usage:
+	console.log(`${t("cli.help.usage", "Usage:")}
   ${APP_NAME} auth login <provider> [--api-key] [--no-browser]
   ${APP_NAME} auth logout <provider>
   ${APP_NAME} auth print-api-key [--provider <provider>] [--model <model>]
   ${APP_NAME} auth print-bearer-token [--provider <provider>] [--model <model>] [--min-expiry <duration>]
   ${APP_NAME} auth check [--provider <provider>] [--model <model>] [--json] [--credentials] [--no-refresh]
 
-Log in to and out of model providers, print their credentials for external clients, or check that they are ready.
-Credentials are stored in ~/.pion/agent/auth.json.
+${t("cli.auth.summary", "Log in to and out of model providers, print their credentials for external clients, or check that they are ready.")}
+${t("cli.auth.storage", "Credentials are stored in {path}.", { path: getAuthPath() })}
 
-Commands:
-  login <provider>        Sign in with an account in the browser, or save an API key, then exit
-  logout <provider>       Remove the stored credentials; environment variables and models.json stay
-  print-api-key           Print the resolved API key
-  print-bearer-token      Print a resolved OAuth bearer token (refreshes if expired)
-  check                   Print ready, not_ready, or invalid; exit with 0, 1, or 2
+${t("cli.help.commands", "Commands:")}
+  login <provider>        ${t("cli.auth.login", "Sign in with an account in the browser, or save an API key, then exit")}
+  logout <provider>       ${t("cli.auth.logout", "Remove the stored credentials; environment variables and models.json stay")}
+  print-api-key           ${t("cli.auth.printKey", "Print the resolved API key")}
+  print-bearer-token      ${t("cli.auth.printToken", "Print a resolved OAuth bearer token (refreshes if expired)")}
+  check                   ${t("cli.auth.check", "Print ready, not_ready, or invalid; exit with 0, 1, or 2")}
 
-Options for print-api-key, print-bearer-token, and check (at least one is required):
-  --provider <provider>   Resolve credentials for a provider
-  --model <model>         Resolve credentials from a model
+${t("cli.auth.resolve", "Options for print-api-key, print-bearer-token, and check (at least one is required):")}
+  --provider <provider>   ${t("cli.auth.provider", "Resolve credentials for a provider")}
+  --model <model>         ${t("cli.auth.model", "Resolve credentials from a model")}
 
-Options for login:
-  --api-key               Save an API key instead of signing in with an account
-  --no-browser            Do not open a browser; use another sign-in method, e.g. device code
+${t("cli.auth.loginOptions", "Options for login:")}
+  --api-key               ${t("cli.auth.saveKey", "Save an API key instead of signing in with an account")}
+  --no-browser            ${t("cli.auth.browser", "Do not open a browser; use another sign-in method, e.g. device code")}
 
-Other options:
-  --min-expiry <duration> Minimum remaining token lifetime for print-bearer-token, e.g. 30m or 1h
-  --json                  Print the check result as JSON
-  --credentials           Emit the credential from check, or include it in JSON output
-  --no-refresh            Do not refresh expired OAuth credentials during check`);
+${t("cli.auth.other", "Other options:")}
+  --min-expiry <duration> ${t("cli.auth.expiry", "Minimum remaining token lifetime for print-bearer-token, e.g. 30m or 1h")}
+  --json                  ${t("cli.auth.json", "Print the check result as JSON")}
+  --credentials           ${t("cli.auth.credentials", "Emit the credential from check, or include it in JSON output")}
+  --no-refresh            ${t("cli.auth.noRefresh", "Do not refresh expired OAuth credentials during check")}`);
 }
 
 export function parseAuthCommand(args: string[]): AuthCommand | undefined {

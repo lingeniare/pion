@@ -27,6 +27,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext, ExtensionFactory, ToolCallEvent } from "../../core/extensions/types.ts";
+import { t } from "../../i18n/ui.ts";
 import { matchRule, parsePermissionsConfig, toolCallSubject } from "./rules.ts";
 
 export function createPermissionsExtension(): ExtensionFactory {
@@ -44,7 +45,7 @@ export function createPermissionsExtension(): ExtensionFactory {
 		}
 
 		pi.registerCommand("permissions", {
-			description: "Show the active permission rules and session decisions",
+			description: t("permissions.command", "Show the active permission rules and session decisions"),
 			handler: async (_args, ctx) => {
 				const { config, errors } = currentConfig();
 				const lines: string[] = [];
@@ -53,9 +54,9 @@ export function createPermissionsExtension(): ExtensionFactory {
 				lines.push(`Unattended ask resolves to: ${config.unattendedAsk}`);
 				lines.push("");
 				if (config.rules.length === 0) {
-					lines.push("No rules — everything falls to the default policy.");
+					lines.push(t("permissions.noRules", "No rules — everything falls to the default policy."));
 				} else {
-					lines.push("Rules (first match wins):");
+					lines.push(t("permissions.rules", "Rules (first match wins):"));
 					for (const rule of config.rules) {
 						lines.push(
 							`  ${rule.effect.padEnd(5)} ${rule.tools.join(",")}${rule.matchSource ? ` — ${rule.matchSource}` : ""} [${rule.origin}]`,
@@ -64,12 +65,12 @@ export function createPermissionsExtension(): ExtensionFactory {
 				}
 				if (sessionAllowed.size > 0) {
 					lines.push("");
-					lines.push("Always-allowed this session:");
+					lines.push(t("permissions.allowed", "Always-allowed this session:"));
 					for (const key of sessionAllowed) lines.push(`  ${key}`);
 				}
 				if (errors.length > 0) {
 					lines.push("");
-					lines.push("Settings errors:");
+					lines.push(t("permissions.errors", "Settings errors:"));
 					for (const error of errors) lines.push(`  ${error}`);
 				}
 				ctx.ui.notify(lines.join("\n"), "info");
@@ -77,10 +78,10 @@ export function createPermissionsExtension(): ExtensionFactory {
 		});
 
 		pi.registerCommand("permissions-reset", {
-			description: "Clear the always-allow decisions of this session",
+			description: t("permissions.reset", "Clear the always-allow decisions of this session"),
 			handler: async (_args, ctx) => {
 				sessionAllowed.clear();
-				ctx.ui.notify("Session permission decisions cleared.", "info");
+				ctx.ui.notify(t("permissions.resetDone", "Session permission decisions cleared."), "info");
 			},
 		});
 
@@ -120,13 +121,26 @@ export function createPermissionsExtension(): ExtensionFactory {
 			}
 
 			const label = subject.length > 200 ? `${subject.slice(0, 197)}...` : subject;
+			const allowOnce = t("permissions.allowOnce", "Allow once");
+			const allowSession = t("permissions.allowSession", "Always allow in this session");
+			const block = t("permissions.block", "Block");
+			const reason = rule
+				? t("permissions.matched", "Matched {origin}: {pattern}", {
+						origin: rule.origin,
+						pattern: rule.matchSource ?? t("permissions.allSubjects", "all subjects"),
+					})
+				: t("permissions.noMatch", "No rule matched (default policy: ask)");
 			const choice = await ctx.ui.select(
-				`Permission request — ${event.toolName}\n\n${label}\n\n${rule ? `Matched ${rule.origin}: ${rule.matchSource ?? "all subjects"}` : "No rule matched (default policy: ask)"}`,
-				["Allow once", "Always allow in this session", "Block"],
+				t("permissions.request", "Permission request — {tool}\n\n{label}\n\n{reason}", {
+					tool: event.toolName,
+					label,
+					reason,
+				}),
+				[allowOnce, allowSession, block],
 			);
 
-			if (choice === "Allow once") return undefined;
-			if (choice === "Always allow in this session") {
+			if (choice === allowOnce) return undefined;
+			if (choice === allowSession) {
 				sessionAllowed.add(key);
 				return undefined;
 			}

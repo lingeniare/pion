@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { exportFromFile } from "../src/core/export-html/index.ts";
 import { CURRENT_SESSION_VERSION, type SessionHeader } from "../src/core/session-manager.ts";
+import { setUiLocale } from "../src/i18n/ui.ts";
 import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 
 const templateDir = new URL("../src/core/export-html/", import.meta.url);
@@ -35,6 +36,22 @@ describe("HTML export embedded scripts", () => {
 
 	it("keeps the dollar sign in the header cost", () => {
 		expect(html).toContain("$${totalCost.toFixed(3)}");
+	});
+
+	it("embeds the Russian catalog with a matching document language", async () => {
+		setUiLocale("ru");
+		try {
+			const file = await exportFromFile(join(tempDir, "session.jsonl"), join(tempDir, "ru.html"));
+			const output = readFileSync(file, "utf8");
+			expect(output).toContain('<html lang="ru">');
+			const encoded = output.match(/id="session-data" type="application\/json">([^<]+)</)?.[1];
+			expect(encoded).toBeDefined();
+			const data = JSON.parse(Buffer.from(encoded!, "base64").toString("utf8"));
+			expect(data.uiMessages["html.title"].ru).toBe("Экспорт сеанса");
+			expect(data.header.id).toBe("embedded-scripts-test");
+		} finally {
+			setUiLocale("en");
+		}
 	});
 
 	it.each(["template.js", "vendor/marked.min.js", "vendor/marked-cjk-friendly.min.js", "vendor/highlight.min.js"])(

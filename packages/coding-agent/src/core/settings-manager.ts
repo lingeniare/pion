@@ -780,6 +780,16 @@ export class SettingsManager {
 		this.save();
 	}
 
+	getLocale(): "ru" | "en" {
+		return this.globalSettings.locale === "en" ? "en" : "ru";
+	}
+
+	setLocale(locale: "ru" | "en"): void {
+		this.globalSettings.locale = locale;
+		this.markModified("locale");
+		this.save();
+	}
+
 	getThemeSetting(): string | undefined {
 		const value = this.settings.theme;
 		if (typeof value === "string") return value;

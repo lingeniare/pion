@@ -1,5 +1,6 @@
 import { Container, getKeybindings, Spacer, Text } from "@earendil-works/pi-tui";
 import { APP_NAME } from "../../../config.ts";
+import { t } from "../../../i18n/ui.ts";
 import { theme } from "../theme/theme.ts";
 import { DynamicBorder } from "./dynamic-border.ts";
 import { keyHint, rawKeyHint } from "./keybinding-hints.ts";
@@ -16,16 +17,13 @@ export interface FirstTimeSetupOptions {
 /** The question the dialog asks. */
 export const FIRST_TIME_SETUP_QUESTION = "Opt-in to anonymous usage data sharing?";
 
-const ANALYTICS_OPTIONS: Array<{ value: boolean; label: string }> = [
-	{ value: true, label: "Share anonymous usage data" },
-	{ value: false, label: "Don't share" },
-];
+const ANALYTICS_OPTIONS = [true, false];
 
 const SETUP_LOGO_LINES = ["██████", "██  ██", "██████", "██    ██"];
 
 /** First-time setup dialog: analytics opt-in. */
 export class FirstTimeSetupComponent extends Container {
-	private analyticsIndex = ANALYTICS_OPTIONS.findIndex((option) => !option.value);
+	private analyticsIndex = ANALYTICS_OPTIONS.indexOf(false);
 	private readonly options: FirstTimeSetupOptions;
 
 	constructor(options: FirstTimeSetupOptions) {
@@ -47,16 +45,26 @@ export class FirstTimeSetupComponent extends Container {
 		this.addChild(new Text(theme.fg("accent", SETUP_LOGO_LINES.join("\n")), 1, 0));
 		this.addChild(new Spacer(1));
 		this.addChild(
-			new Text(theme.fg("accent", theme.bold(`Welcome to ${APP_NAME}, the minimal coding agent.`)), 1, 0),
+			new Text(
+				theme.fg(
+					"accent",
+					theme.bold(t("setup.welcome", "Welcome to {app}, the minimal coding agent.", { app: APP_NAME })),
+				),
+				1,
+				0,
+			),
 		);
 		this.addChild(new Spacer(1));
 
-		this.addChild(new Text(theme.fg("text", FIRST_TIME_SETUP_QUESTION), 1, 0));
+		this.addChild(new Text(theme.fg("text", t("setup.question", "Opt-in to anonymous usage data sharing?")), 1, 0));
 		this.addChild(
 			new Text(
 				theme.fg(
 					"muted",
-					"Opting in stores a tracking identifier in settings.json and enables anonymous\nusage analytics. This helps us to better debug, reproduce, and resolve issues\nand bugs within Pi. You can observe what is shared using /privacy and make\nchanges anytime in settings.json.",
+					t(
+						"setup.desc",
+						"Opting in stores a tracking identifier in settings.json and enables anonymous\nusage analytics. This helps us to better debug, reproduce, and resolve issues\nand bugs within Pi. You can observe what is shared using /privacy and make\nchanges anytime in settings.json.",
+					),
 				),
 				1,
 				0,
@@ -64,18 +72,20 @@ export class FirstTimeSetupComponent extends Container {
 		);
 		this.addChild(new Spacer(1));
 		this.addOptionList(
-			ANALYTICS_OPTIONS.map((option) => option.label),
+			ANALYTICS_OPTIONS.map((enabled) =>
+				enabled ? t("setup.share", "Share anonymous usage data") : t("setup.decline", "Don't share"),
+			),
 			this.analyticsIndex,
 		);
 
 		this.addChild(new Spacer(1));
 		this.addChild(
 			new Text(
-				rawKeyHint("↑↓", "navigate") +
+				rawKeyHint("↑↓", t("setup.navigate", "navigate")) +
 					"  " +
-					keyHint("tui.select.confirm", "finish") +
+					keyHint("tui.select.confirm", t("setup.finish", "finish")) +
 					"  " +
-					keyHint("tui.select.cancel", "skip setup"),
+					keyHint("tui.select.cancel", t("setup.skip", "skip setup")),
 				1,
 				0,
 			),
@@ -106,7 +116,7 @@ export class FirstTimeSetupComponent extends Container {
 			this.moveSelection(1);
 		} else if (kb.matches(keyData, "tui.select.confirm") || keyData === "\n") {
 			this.options.onSubmit({
-				shareAnalytics: ANALYTICS_OPTIONS[this.analyticsIndex].value,
+				shareAnalytics: ANALYTICS_OPTIONS[this.analyticsIndex],
 			});
 		} else if (kb.matches(keyData, "tui.select.cancel")) {
 			this.options.onCancel();

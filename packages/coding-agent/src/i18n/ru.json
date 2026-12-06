@@ -1,0 +1,1618 @@
+{
+	"cli.error": {
+		"en": "Error: {message}",
+		"ru": "Ошибка: {message}"
+	},
+	"cli.warning": {
+		"en": "Warning: {message}",
+		"ru": "Предупреждение: {message}"
+	},
+	"cli.exported": {
+		"en": "Exported to: {path}",
+		"ru": "Экспортировано в: {path}"
+	},
+	"cli.missingCwd": {
+		"en": "Error: The current working directory no longer exists. Change to an existing directory and try again.",
+		"ru": "Ошибка: текущий рабочий каталог больше не существует. Перейдите в существующий каталог и повторите попытку."
+	},
+	"settings.locale": {
+		"en": "Interface language",
+		"ru": "Язык интерфейса"
+	},
+	"settings.localeRestart": {
+		"en": "Restart pion to apply the language change.",
+		"ru": "Перезапустите pion, чтобы сменить язык."
+	},
+	"settings.autocompact": {
+		"en": "Auto-compact",
+		"ru": "Автосжатие"
+	},
+	"settings.autocompactDetails": {
+		"en": "Automatically compact context when it gets too large",
+		"ru": "Автоматически сжимать контекст при превышении лимита"
+	},
+	"settings.steering": {
+		"en": "Steering mode",
+		"ru": "Режим указаний"
+	},
+	"settings.followUp": {
+		"en": "Follow-up mode",
+		"ru": "Режим дополнительных сообщений"
+	},
+	"settings.transport": {
+		"en": "Transport",
+		"ru": "Транспорт"
+	},
+	"settings.transportDetails": {
+		"en": "Preferred transport for providers that support multiple transports",
+		"ru": "Предпочитаемый транспорт у провайдеров с несколькими вариантами"
+	},
+	"settings.shareDestination": {
+		"en": "Session share destination",
+		"ru": "Сервис публикации сеансов"
+	},
+	"settings.idleTimeout": {
+		"en": "HTTP idle timeout",
+		"ru": "Тайм-аут простоя HTTP"
+	},
+	"settings.cacheWarming": {
+		"en": "Cache warming",
+		"ru": "Прогрев кэша"
+	},
+	"settings.hideThinking": {
+		"en": "Hide thinking",
+		"ru": "Скрывать рассуждения"
+	},
+	"settings.hideThinkingDetails": {
+		"en": "Hide thinking blocks in assistant responses",
+		"ru": "Скрывать блоки рассуждений в ответах ассистента"
+	},
+	"settings.mermaid": {
+		"en": "Mermaid diagrams",
+		"ru": "Диаграммы Mermaid"
+	},
+	"settings.mermaidDetails": {
+		"en": "Render Mermaid code blocks as Unicode diagrams",
+		"ru": "Отображать блоки Mermaid как диаграммы из символов Unicode"
+	},
+	"settings.changelog": {
+		"en": "Collapse changelog",
+		"ru": "Свернуть журнал изменений"
+	},
+	"settings.changelogDetails": {
+		"en": "Show condensed changelog after updates",
+		"ru": "Показывать сокращённый журнал после обновления"
+	},
+	"settings.quietStartup": {
+		"en": "Quiet startup",
+		"ru": "Тихий запуск"
+	},
+	"settings.quietStartupDetails": {
+		"en": "Disable verbose printing at startup (header: keep only the startup header)",
+		"ru": "Сократить вывод при запуске (header оставляет только заголовок)"
+	},
+	"settings.trust": {
+		"en": "Default project trust",
+		"ru": "Доверие к проекту"
+	},
+	"settings.trustDetails": {
+		"en": "Fallback behavior when no extension or saved trust decision decides project trust",
+		"ru": "Решение по умолчанию, если его не задал пользователь или расширение"
+	},
+	"settings.doubleEscape": {
+		"en": "Double-escape action",
+		"ru": "Действие по двойному Esc"
+	},
+	"settings.doubleEscapeDetails": {
+		"en": "Action when pressing Escape twice with empty editor",
+		"ru": "Действие при двойном нажатии Esc в пустом редакторе"
+	},
+	"settings.tree": {
+		"en": "Tree filter mode",
+		"ru": "Фильтр дерева"
+	},
+	"settings.treeDetails": {
+		"en": "Default filter when opening /tree",
+		"ru": "Фильтр по умолчанию при открытии /tree"
+	},
+	"settings.warnings": {
+		"en": "Warnings",
+		"ru": "Предупреждения"
+	},
+	"settings.warningsDetails": {
+		"en": "Enable or disable individual warnings",
+		"ru": "Включить или выключить отдельные предупреждения"
+	},
+	"settings.notices": {
+		"en": "Notices",
+		"ru": "Уведомления"
+	},
+	"settings.noticesDetails": {
+		"en": "Notices about cache misses, cache warming, compaction costs and dropped reasoning",
+		"ru": "Уведомления о кэше, стоимости сжатия и удалённых рассуждениях"
+	},
+	"settings.thinking": {
+		"en": "Default thinking level per model",
+		"ru": "Уровень рассуждений для каждой модели"
+	},
+	"settings.noModels": {
+		"en": "No models available",
+		"ru": "Нет доступных моделей"
+	},
+	"settings.noModelsDetails": {
+		"en": "Log in to a provider or configure an API key first",
+		"ru": "Войдите в аккаунт провайдера или настройте ключ API"
+	},
+	"settings.tui": {
+		"en": "TUI mode",
+		"ru": "Режим терминального интерфейса"
+	},
+	"settings.tuiDetails": {
+		"en": "Interface layout; regular mode uses the terminal's normal scrollback",
+		"ru": "В обычном режиме используется стандартная прокрутка терминала"
+	},
+	"settings.fullscreenExit": {
+		"en": "Fullscreen exit output",
+		"ru": "Вывод при выходе из полного экрана"
+	},
+	"settings.fullscreenExitDetails": {
+		"en": "Print the transcript or only a session resume hint when exiting fullscreen mode",
+		"ru": "Вывести историю сеанса или подсказку о его возобновлении"
+	},
+	"settings.fullscreenScrollbar": {
+		"en": "Fullscreen scrollbar",
+		"ru": "Полоса прокрутки на полном экране"
+	},
+	"settings.fullscreenScrollbarDetails": {
+		"en": "Scrollbar behavior in fullscreen mode; has no effect in regular mode",
+		"ru": "Настроить полосу прокрутки в полноэкранном режиме"
+	},
+	"settings.fullscreenCopy": {
+		"en": "Fullscreen copy on select",
+		"ru": "Копировать при выделении"
+	},
+	"settings.fullscreenWheel": {
+		"en": "Fullscreen wheel scrolling",
+		"ru": "Прокрутка колёсиком на полном экране"
+	},
+	"settings.theme": {
+		"en": "Theme",
+		"ru": "Тема"
+	},
+	"settings.themeDetails": {
+		"en": "Color theme for the interface",
+		"ru": "Цветовая тема интерфейса"
+	},
+	"settings.showImages": {
+		"en": "Show images",
+		"ru": "Показывать изображения"
+	},
+	"settings.showImagesDetails": {
+		"en": "Render images inline in terminal",
+		"ru": "Отображать изображения прямо в терминале"
+	},
+	"settings.imageWidth": {
+		"en": "Image width",
+		"ru": "Ширина изображений"
+	},
+	"settings.imageWidthDetails": {
+		"en": "Preferred inline image width in terminal cells",
+		"ru": "Желаемая ширина изображения в ячейках терминала"
+	},
+	"settings.resizeImages": {
+		"en": "Auto-resize images",
+		"ru": "Уменьшать изображения"
+	},
+	"settings.resizeImagesDetails": {
+		"en": "Resize large images to 2000x2000 max for better model compatibility",
+		"ru": "Уменьшать изображения до 2000 × 2000 для совместимости с моделями"
+	},
+	"settings.blockImages": {
+		"en": "Block images",
+		"ru": "Блокировать изображения"
+	},
+	"settings.blockImagesDetails": {
+		"en": "Prevent images from being sent to LLM providers",
+		"ru": "Запретить отправку изображений провайдерам моделей"
+	},
+	"settings.skills": {
+		"en": "Skill commands",
+		"ru": "Команды навыков"
+	},
+	"settings.skillsDetails": {
+		"en": "Register skills as /skill:name commands",
+		"ru": "Регистрировать навыки как команды /skill:name"
+	},
+	"settings.cursor": {
+		"en": "Show hardware cursor",
+		"ru": "Показывать курсор терминала"
+	},
+	"settings.cursorDetails": {
+		"en": "Use the terminal cursor instead of Pi's drawn cursor",
+		"ru": "Использовать курсор терминала вместо отрисованного в pion"
+	},
+	"settings.editorPadding": {
+		"en": "Editor padding",
+		"ru": "Отступ редактора"
+	},
+	"settings.editorPaddingDetails": {
+		"en": "Horizontal padding for input editor (0-3)",
+		"ru": "Горизонтальный отступ поля ввода (0–3)"
+	},
+	"settings.outputPadding": {
+		"en": "Output padding",
+		"ru": "Отступ вывода"
+	},
+	"settings.outputPaddingDetails": {
+		"en": "Horizontal padding for messages, tool output, and command output",
+		"ru": "Горизонтальный отступ сообщений и вывода команд и инструментов"
+	},
+	"settings.autocomplete": {
+		"en": "Autocomplete max items",
+		"ru": "Размер списка автодополнения"
+	},
+	"settings.autocompleteDetails": {
+		"en": "Max visible items in autocomplete dropdown (3-20)",
+		"ru": "Максимум видимых пунктов в списке автодополнения (3–20)"
+	},
+	"settings.clearOnShrink": {
+		"en": "Clear on shrink",
+		"ru": "Очищать при уменьшении"
+	},
+	"settings.clearOnShrinkDetails": {
+		"en": "Clear empty rows when content shrinks (may cause flicker)",
+		"ru": "Очищать пустые строки при уменьшении содержимого (возможны мерцания)"
+	},
+	"settings.progress": {
+		"en": "Terminal progress",
+		"ru": "Индикатор прогресса в терминале"
+	},
+	"settings.progressDetails": {
+		"en": "Show OSC 9;4 progress indicators in the terminal tab bar",
+		"ru": "Показывать индикатор OSC 9;4 на вкладке терминала"
+	},
+	"session.forked": {
+		"en": "Forked to new session",
+		"ru": "Создана ветка в новом сеансе"
+	},
+	"session.navigated": {
+		"en": "Navigated to selected point",
+		"ru": "Выполнен переход к выбранной точке"
+	},
+	"session.startupPending": {
+		"en": "Startup is still in progress",
+		"ru": "Запуск ещё не завершён"
+	},
+	"session.compactionCancelled": {
+		"en": "Auto-compaction cancelled",
+		"ru": "Автоматическое сжатие отменено"
+	},
+	"session.windowsSuspend": {
+		"en": "Suspend to background is not supported on Windows",
+		"ru": "Приостановка в фоновом режиме недоступна в Windows"
+	},
+	"session.noQueuedMessages": {
+		"en": "No queued messages to restore",
+		"ru": "Нет сообщений в очереди для восстановления"
+	},
+	"session.noThinking": {
+		"en": "Current model does not support thinking",
+		"ru": "Текущая модель не поддерживает рассуждения"
+	},
+	"session.queuedAfterCompaction": {
+		"en": "Queued message for after compaction",
+		"ru": "Сообщение будет отправлено после сжатия"
+	},
+	"session.refreshingModels": {
+		"en": "Refreshing model catalogs…",
+		"ru": "Обновляются каталоги моделей…"
+	},
+	"session.savedModel": {
+		"en": "Model selection saved to settings",
+		"ru": "Выбранная модель сохранена в настройках"
+	},
+	"session.nothingToFork": {
+		"en": "No messages to fork from",
+		"ru": "Нет сообщений для создания ветки"
+	},
+	"session.nothingToClone": {
+		"en": "Nothing to clone yet",
+		"ru": "Пока нечего клонировать"
+	},
+	"session.cloned": {
+		"en": "Cloned to new session",
+		"ru": "Создана копия в новом сеансе"
+	},
+	"session.empty": {
+		"en": "No entries in session",
+		"ru": "В сеансе нет записей"
+	},
+	"session.alreadyHere": {
+		"en": "Already at this point",
+		"ru": "Вы уже в этой точке"
+	},
+	"session.branchSummaryCancelled": {
+		"en": "Branch summarization cancelled",
+		"ru": "Подготовка сводки ветки отменена"
+	},
+	"session.navigationCancelled": {
+		"en": "Navigation cancelled",
+		"ru": "Переход отменён"
+	},
+	"session.copiedSelected": {
+		"en": "Copied selected message to clipboard",
+		"ru": "Выбранное сообщение скопировано в буфер обмена"
+	},
+	"session.resumed": {
+		"en": "Resumed session",
+		"ru": "Сеанс возобновлён"
+	},
+	"session.resumeCancelled": {
+		"en": "Resume cancelled",
+		"ru": "Возобновление отменено"
+	},
+	"session.noLoginMethods": {
+		"en": "No login methods available.",
+		"ru": "Нет доступных способов входа."
+	},
+	"session.importCancelled": {
+		"en": "Import cancelled",
+		"ru": "Импорт отменён"
+	},
+	"session.copiedLast": {
+		"en": "Copied last agent message to clipboard",
+		"ru": "Последнее сообщение агента скопировано в буфер обмена"
+	},
+	"cli.help.extensionFlags": {
+		"en": "Extension CLI Flags:",
+		"ru": "Параметры расширений:"
+	},
+	"cli.help.usage": {
+		"en": "Usage:",
+		"ru": "Использование:"
+	},
+	"cli.help.commands": {
+		"en": "Commands:",
+		"ru": "Команды:"
+	},
+	"cli.help.options": {
+		"en": "Options:",
+		"ru": "Параметры:"
+	},
+	"cli.help.examples": {
+		"en": "Examples:",
+		"ru": "Примеры:"
+	},
+	"cli.help.environment": {
+		"en": "Environment Variables:",
+		"ru": "Переменные среды:"
+	},
+	"cli.help.tools": {
+		"en": "Built-in Tool Names:",
+		"ru": "Встроенные инструменты:"
+	},
+	"cli.help.summary": {
+		"en": "AI coding assistant with read, bash, edit, write tools",
+		"ru": "Ассистент для программирования с инструментами read, bash, edit и write"
+	},
+	"cli.help.install": {
+		"en": "Install extension source and add to settings",
+		"ru": "Установить расширение и добавить его в настройки"
+	},
+	"cli.help.remove": {
+		"en": "Remove extension source from settings",
+		"ru": "Удалить расширение из настроек"
+	},
+	"cli.help.uninstall": {
+		"en": "Alias for remove",
+		"ru": "Псевдоним remove"
+	},
+	"cli.help.update": {
+		"en": "Update {app}, extensions, or model catalogs",
+		"ru": "Обновить {app}, расширения или каталоги моделей"
+	},
+	"cli.help.list": {
+		"en": "List installed extensions from settings",
+		"ru": "Показать установленные расширения"
+	},
+	"cli.help.config": {
+		"en": "Open TUI to enable/disable package resources (Tab switches scope)",
+		"ru": "Открыть настройки ресурсов пакетов (Tab меняет область)"
+	},
+	"cli.help.auth": {
+		"en": "Log in or out, print credentials, or check provider readiness",
+		"ru": "Войти, выйти, вывести учётные данные или проверить провайдера"
+	},
+	"cli.help.mcp": {
+		"en": "Manage MCP servers",
+		"ru": "Управлять серверами MCP"
+	},
+	"cli.help.commandHelp": {
+		"en": "Show help for install/remove/uninstall/update/list/config/auth/mcp",
+		"ru": "Справка по install/remove/uninstall/update/list/config/auth/mcp"
+	},
+	"cli.help.provider": {
+		"en": "Provider to search for --model (requires --model)",
+		"ru": "Искать модель у указанного провайдера (требует --model)"
+	},
+	"cli.help.model": {
+		"en": "Model pattern or ID (supports \"provider/id\" and optional \":<thinking>\")",
+		"ru": "Шаблон или ID модели (можно указать \"provider/id\" и \":<thinking>\")"
+	},
+	"cli.help.apiKey": {
+		"en": "API key (defaults to env vars)",
+		"ru": "Ключ API (по умолчанию из переменных среды)"
+	},
+	"cli.help.prompt": {
+		"en": "System prompt (default: coding assistant prompt)",
+		"ru": "Системный промпт (по умолчанию промпт ассистента)"
+	},
+	"cli.help.appendPrompt": {
+		"en": "Append text or file contents to the system prompt (can be used multiple times)",
+		"ru": "Добавить текст или файл к системному промпту (можно повторить)"
+	},
+	"cli.help.mode": {
+		"en": "Output mode: text (default), json, or rpc",
+		"ru": "Режим вывода: text (по умолчанию), json или rpc"
+	},
+	"cli.help.print": {
+		"en": "Non-interactive mode: process prompt and exit",
+		"ru": "Обработать запрос и выйти"
+	},
+	"cli.help.continue": {
+		"en": "Continue the most recent session for the current directory",
+		"ru": "Продолжить последний сеанс в текущем каталоге"
+	},
+	"cli.help.resume": {
+		"en": "Pick a session to resume",
+		"ru": "Выбрать сеанс для возобновления"
+	},
+	"cli.help.session": {
+		"en": "Open a session by file path or full/partial ID",
+		"ru": "Открыть сеанс по пути или полному либо частичному ID"
+	},
+	"cli.help.sessionId": {
+		"en": "Use the current directory's existing session with the ID, creating it otherwise",
+		"ru": "Открыть сеанс с этим ID в текущем каталоге или создать его"
+	},
+	"cli.help.fork": {
+		"en": "Fork a session by file path or full/partial ID into the current directory",
+		"ru": "Создать ветку сеанса по пути или ID в текущем каталоге"
+	},
+	"cli.help.sessionDir": {
+		"en": "Directory for session storage and lookup (overrides {env} and the sessionDir setting)",
+		"ru": "Каталог сеансов (переопределяет {env} и настройку sessionDir)"
+	},
+	"cli.help.agentDir": {
+		"en": "Config directory for settings, auth, and resources (overrides {env})",
+		"ru": "Каталог настроек, учётных данных и ресурсов (переопределяет {env})"
+	},
+	"cli.help.noSession": {
+		"en": "Don't save session (ephemeral)",
+		"ru": "Не сохранять сеанс"
+	},
+	"cli.help.name": {
+		"en": "Set session display name",
+		"ru": "Задать имя сеанса"
+	},
+	"cli.help.models": {
+		"en": "Comma-separated model patterns for Ctrl+P cycling",
+		"ru": "Шаблоны моделей для перебора по Ctrl+P через запятую"
+	},
+	"cli.help.modelPatterns": {
+		"en": "Supports globs (anthropic/*, *sonnet*) and fuzzy matching",
+		"ru": "Поддерживаются шаблоны (anthropic/*, *sonnet*) и нечёткий поиск"
+	},
+	"cli.help.noTools": {
+		"en": "Disable all tools by default (built-in and extension)",
+		"ru": "Отключить все встроенные и добавленные инструменты по умолчанию"
+	},
+	"cli.help.noBuiltin": {
+		"en": "Disable built-in tools by default but keep extension/custom tools enabled",
+		"ru": "Отключить встроенные инструменты по умолчанию"
+	},
+	"cli.help.toolsAllowed": {
+		"en": "Comma-separated allowlist of tool names or patterns (*) to enable",
+		"ru": "Разрешённые инструменты или шаблоны (*) через запятую"
+	},
+	"cli.help.toolsMcp": {
+		"en": "Keeps MCP tools unless an entry starts with mcp__",
+		"ru": "Сохраняет инструменты MCP, кроме явно перечисленных через mcp__"
+	},
+	"cli.help.export": {
+		"en": "Export session file to HTML and exit",
+		"ru": "Экспортировать сеанс в HTML и выйти"
+	},
+	"cli.help.listModels": {
+		"en": "List available models (with optional fuzzy search)",
+		"ru": "Показать доступные модели (с необязательным нечётким поиском)"
+	},
+	"cli.help.verbose": {
+		"en": "Force verbose startup (overrides quietStartup setting)",
+		"ru": "Показать подробный вывод при запуске (переопределяет quietStartup)"
+	},
+	"cli.help.tuiMode": {
+		"en": "TUI mode: fullscreen (default) or regular",
+		"ru": "Режим интерфейса: fullscreen (по умолчанию) или regular"
+	},
+	"cli.help.approve": {
+		"en": "Trust project-local files for this run",
+		"ru": "Доверять файлам проекта для этого запуска"
+	},
+	"cli.help.noApprove": {
+		"en": "Ignore project-local files for this run",
+		"ru": "Игнорировать файлы проекта для этого запуска"
+	},
+	"cli.help.offline": {
+		"en": "Disable startup network operations (same as PION_OFFLINE=1)",
+		"ru": "Отключить сеть при запуске (как PION_OFFLINE=1)"
+	},
+	"cli.help.endOptions": {
+		"en": "End option parsing; treat remaining arguments as messages/files",
+		"ru": "Завершить разбор параметров. Остальные аргументы считать сообщениями или файлами"
+	},
+	"cli.help.help": {
+		"en": "Show this help",
+		"ru": "Показать справку"
+	},
+	"cli.help.version": {
+		"en": "Show version number",
+		"ru": "Показать версию"
+	},
+	"setup.question": {
+		"en": "Opt-in to anonymous usage data sharing?",
+		"ru": "Делиться анонимными данными об использовании?"
+	},
+	"setup.share": {
+		"en": "Share anonymous usage data",
+		"ru": "Делиться анонимными данными"
+	},
+	"setup.decline": {
+		"en": "Don't share",
+		"ru": "Не делиться"
+	},
+	"setup.welcome": {
+		"en": "Welcome to {app}, the minimal coding agent.",
+		"ru": "Добро пожаловать в {app}, терминальный ассистент для программирования."
+	},
+	"setup.desc": {
+		"en": "Opting in stores a tracking identifier in settings.json and enables anonymous\nusage analytics. This helps us to better debug, reproduce, and resolve issues\nand bugs within Pi. You can observe what is shared using /privacy and make\nchanges anytime in settings.json.",
+		"ru": "При согласии pion сохранит идентификатор в settings.json и включит анонимную\nаналитику. Она помогает воспроизводить и исправлять ошибки. Команда /privacy\nпоказывает, какие данные отправляются. Изменить выбор можно в settings.json."
+	},
+	"setup.navigate": {
+		"en": "navigate",
+		"ru": "перемещение"
+	},
+	"setup.finish": {
+		"en": "finish",
+		"ru": "готово"
+	},
+	"setup.skip": {
+		"en": "skip setup",
+		"ru": "пропустить настройку"
+	},
+	"html.title": {
+		"en": "Session Export",
+		"ru": "Экспорт сеанса"
+	},
+	"html.sidebar": {
+		"en": "Open sidebar",
+		"ru": "Открыть боковую панель"
+	},
+	"html.search": {
+		"en": "Search...",
+		"ru": "Поиск…"
+	},
+	"html.defaultHint": {
+		"en": "Hide settings entries",
+		"ru": "Скрыть записи настроек"
+	},
+	"html.noToolsHint": {
+		"en": "Default minus tool results",
+		"ru": "Скрыть настройки и результаты инструментов"
+	},
+	"html.userHint": {
+		"en": "Only user messages",
+		"ru": "Только сообщения пользователя"
+	},
+	"html.labeledHint": {
+		"en": "Only labeled entries",
+		"ru": "Только записи с метками"
+	},
+	"html.allHint": {
+		"en": "Show everything",
+		"ru": "Показать всё"
+	},
+	"html.default": {
+		"en": "Default",
+		"ru": "По умолчанию"
+	},
+	"html.noTools": {
+		"en": "No-tools",
+		"ru": "Без инструментов"
+	},
+	"html.user": {
+		"en": "User",
+		"ru": "Пользователь"
+	},
+	"html.labeled": {
+		"en": "Labeled",
+		"ru": "С метками"
+	},
+	"html.all": {
+		"en": "All",
+		"ru": "Все"
+	},
+	"html.close": {
+		"en": "Close",
+		"ru": "Закрыть"
+	},
+	"html.resize": {
+		"en": "Resize session tree sidebar",
+		"ru": "Изменить ширину дерева сеанса"
+	},
+	"html.session": {
+		"en": "Session:",
+		"ru": "Сеанс:"
+	},
+	"html.shortcuts": {
+		"en": "T toggle thinking · O toggle tools · H toggle hidden messages",
+		"ru": "T — рассуждения · O — инструменты · H — скрытые сообщения"
+	},
+	"html.thinkingHint": {
+		"en": "Toggle thinking (T)",
+		"ru": "Показать или скрыть рассуждения (T)"
+	},
+	"html.thinking": {
+		"en": "Toggle thinking",
+		"ru": "Рассуждения"
+	},
+	"html.toolsHint": {
+		"en": "Toggle tools (O)",
+		"ru": "Показать или скрыть инструменты (O)"
+	},
+	"html.tools": {
+		"en": "Toggle tools",
+		"ru": "Инструменты"
+	},
+	"html.hiddenHint": {
+		"en": "Show custom messages marked as hidden in the terminal (H).",
+		"ru": "Показать сообщения, скрытые в терминале (H)."
+	},
+	"html.hideHidden": {
+		"en": "Hide hidden messages",
+		"ru": "Скрыть скрытые сообщения"
+	},
+	"html.showHidden": {
+		"en": "Show hidden messages",
+		"ru": "Показать скрытые сообщения"
+	},
+	"html.download": {
+		"en": "Download session as JSONL",
+		"ru": "Скачать сеанс в формате JSONL"
+	},
+	"html.date": {
+		"en": "Date:",
+		"ru": "Дата:"
+	},
+	"html.models": {
+		"en": "Models:",
+		"ru": "Модели:"
+	},
+	"html.messages": {
+		"en": "Messages:",
+		"ru": "Сообщения:"
+	},
+	"html.toolCalls": {
+		"en": "Tool Calls:",
+		"ru": "Вызовы инструментов:"
+	},
+	"html.tokens": {
+		"en": "Tokens:",
+		"ru": "Токены:"
+	},
+	"html.cost": {
+		"en": "Cost:",
+		"ru": "Стоимость:"
+	},
+	"html.systemPrompt": {
+		"en": "System Prompt",
+		"ru": "Системный промпт"
+	},
+	"html.availableTools": {
+		"en": "Available Tools",
+		"ru": "Доступные инструменты"
+	},
+	"html.copyLink": {
+		"en": "Copy link to this message",
+		"ru": "Скопировать ссылку на сообщение"
+	},
+	"html.unknown": {
+		"en": "unknown",
+		"ru": "неизвестно"
+	},
+	"session.compactionCanceled": {
+		"en": "Compaction cancelled",
+		"ru": "Сжатие отменено"
+	},
+	"session.closeOverlays": {
+		"en": "Close active overlays before changing TUI mode",
+		"ru": "Закройте открытые панели, чтобы сменить режим интерфейса"
+	},
+	"session.modelRefreshTimeout": {
+		"en": "Model refresh timed out; searching cached models.",
+		"ru": "Обновление моделей не завершилось вовремя. Поиск по кэшу."
+	},
+	"session.treeBusy": {
+		"en": "Wait for the current compaction or tree navigation to finish before navigating the session tree.",
+		"ru": "Дождитесь завершения сжатия или текущего перехода по дереву сеанса."
+	},
+	"session.copyEmpty": {
+		"en": "Selected entry has no text to copy",
+		"ru": "В выбранной записи нет текста для копирования"
+	},
+	"session.noCredentials": {
+		"en": "No stored credentials to remove. /logout only removes credentials saved by /login; environment variables and models.json config are unchanged.",
+		"ru": "Нет сохранённых учётных данных. /logout удаляет только данные, записанные через /login."
+	},
+	"session.selectVega": {
+		"en": "Use /model vega/ to select a VEGA model.",
+		"ru": "Выберите модель VEGA командой /model vega/."
+	},
+	"session.reloadBusy": {
+		"en": "Wait for the current response to finish before reloading.",
+		"ru": "Дождитесь окончания текущего ответа перед перезагрузкой."
+	},
+	"session.reloadCompacting": {
+		"en": "Wait for compaction to finish before reloading.",
+		"ru": "Дождитесь окончания сжатия перед перезагрузкой."
+	},
+	"session.importUsage": {
+		"en": "Usage: /import <path.jsonl>",
+		"ru": "Использование: /import <path.jsonl>"
+	},
+	"session.copyNoMessages": {
+		"en": "No agent messages to copy yet.",
+		"ru": "Пока нет сообщений агента для копирования."
+	},
+	"session.nameUsage": {
+		"en": "Usage: /name <name>",
+		"ru": "Использование: /name <name>"
+	},
+	"plan.start": {
+		"en": "Start in plan mode (read-only exploration)",
+		"ru": "Начать в режиме планирования (только чтение)"
+	},
+	"plan.status": {
+		"en": "plan mode",
+		"ru": "режим планирования"
+	},
+	"plan.enabled": {
+		"en": "Plan mode enabled. Write tools disabled, bash is read-only.",
+		"ru": "Режим планирования включён. Инструменты записи отключены, bash доступен только для чтения."
+	},
+	"plan.disabled": {
+		"en": "Plan mode disabled. Full access restored.",
+		"ru": "Режим планирования выключен. Полный доступ восстановлен."
+	},
+	"plan.command": {
+		"en": "Toggle plan mode (read-only exploration)",
+		"ru": "Переключить режим планирования (только чтение)"
+	},
+	"plan.todos": {
+		"en": "Show the current plan steps",
+		"ru": "Показать шаги текущего плана"
+	},
+	"plan.empty": {
+		"en": "No plan steps. Create a plan first with /plan",
+		"ru": "Пока нет шагов. Создайте план через /plan"
+	},
+	"plan.shortcut": {
+		"en": "Toggle plan mode",
+		"ru": "Переключить режим планирования"
+	},
+	"plan.editSteps": {
+		"en": "Edit the plan steps (numbered list):",
+		"ru": "Отредактируйте шаги плана (нумерованный список):"
+	},
+	"plan.noSteps": {
+		"en": "No numbered steps found in the edited plan — keeping the original.",
+		"ru": "В изменённом плане нет нумерованных шагов. Сохраняется исходный план."
+	},
+	"plan.feedback": {
+		"en": "What should change in the plan?",
+		"ru": "Что изменить в плане?"
+	},
+	"permissions.command": {
+		"en": "Show the active permission rules and session decisions",
+		"ru": "Показать правила разрешений и решения сеанса"
+	},
+	"permissions.noRules": {
+		"en": "No rules — everything falls to the default policy.",
+		"ru": "Правила не заданы. Применяется политика по умолчанию."
+	},
+	"permissions.rules": {
+		"en": "Rules (first match wins):",
+		"ru": "Правила (применяется первое подходящее):"
+	},
+	"permissions.allowed": {
+		"en": "Always-allowed this session:",
+		"ru": "Всегда разрешено в этом сеансе:"
+	},
+	"permissions.errors": {
+		"en": "Settings errors:",
+		"ru": "Ошибки настроек:"
+	},
+	"permissions.reset": {
+		"en": "Clear the always-allow decisions of this session",
+		"ru": "Сбросить постоянные разрешения в этом сеансе"
+	},
+	"permissions.resetDone": {
+		"en": "Session permission decisions cleared.",
+		"ru": "Разрешения сеанса сброшены."
+	},
+	"rewind.missingGit": {
+		"en": "time-machine: git binary not found, checkpoints disabled",
+		"ru": "Контрольные точки отключены: команда git не найдена."
+	},
+	"rewind.command": {
+		"en": "Restore workspace and conversation to a checkpoint",
+		"ru": "Восстановить рабочую папку и диалог из контрольной точки"
+	},
+	"rewind.inactive": {
+		"en": "time-machine is not active (no git?)",
+		"ru": "Восстановление отключено. Проверьте доступность Git."
+	},
+	"rewind.empty": {
+		"en": "No checkpoints yet — they are captured before each prompt.",
+		"ru": "Контрольных точек пока нет. Они создаются перед каждым запросом."
+	},
+	"rewind.choose": {
+		"en": "Rewind to which checkpoint?",
+		"ru": "К какой контрольной точке вернуться?"
+	},
+	"rewind.confirm": {
+		"en": "Rewind workspace and conversation?",
+		"ru": "Восстановить рабочую папку и диалог?"
+	},
+	"session.restoredSingle": {
+		"en": "Restored {count} queued message to editor",
+		"ru": "В редактор возвращено {count} сообщение из очереди"
+	},
+	"session.restoredOne": {
+		"en": "Restored {count} queued messages to editor",
+		"ru": "В редактор возвращено {count} сообщение из очереди"
+	},
+	"session.restoredFew": {
+		"en": "Restored {count} queued messages to editor",
+		"ru": "В редактор возвращено {count} сообщения из очереди"
+	},
+	"session.restoredMany": {
+		"en": "Restored {count} queued messages to editor",
+		"ru": "В редактор возвращено {count} сообщений из очереди"
+	},
+	"plan.progressStatus": {
+		"en": "plan {completed}/{total}",
+		"ru": "план {completed}/{total}"
+	},
+	"plan.progress": {
+		"en": "Plan progress:\n{list}",
+		"ru": "Ход выполнения плана:\n{list}"
+	},
+	"plan.execute": {
+		"en": "Execute the plan",
+		"ru": "Выполнить план"
+	},
+	"plan.edit": {
+		"en": "Edit the plan first",
+		"ru": "Сначала отредактировать план"
+	},
+	"plan.refine": {
+		"en": "Refine the plan with feedback",
+		"ru": "Уточнить план по замечаниям"
+	},
+	"plan.stay": {
+		"en": "Stay in plan mode",
+		"ru": "Остаться в режиме планирования"
+	},
+	"plan.ready": {
+		"en": "Plan ready — {count} steps. What next?",
+		"ru": "План готов. Шагов: {count}. Что дальше?"
+	},
+	"permissions.allowOnce": {
+		"en": "Allow once",
+		"ru": "Разрешить один раз"
+	},
+	"permissions.allowSession": {
+		"en": "Always allow in this session",
+		"ru": "Всегда разрешать в этом сеансе"
+	},
+	"permissions.block": {
+		"en": "Block",
+		"ru": "Запретить"
+	},
+	"permissions.matched": {
+		"en": "Matched {origin}: {pattern}",
+		"ru": "Подошло правило {origin}: {pattern}"
+	},
+	"permissions.allSubjects": {
+		"en": "all subjects",
+		"ru": "все цели"
+	},
+	"permissions.noMatch": {
+		"en": "No rule matched (default policy: ask)",
+		"ru": "Подходящего правила нет (по умолчанию требуется подтверждение)"
+	},
+	"permissions.request": {
+		"en": "Permission request — {tool}\n\n{label}\n\n{reason}",
+		"ru": "Запрос разрешения — {tool}\n\n{label}\n\n{reason}"
+	},
+	"rewind.cancel": {
+		"en": "Cancel",
+		"ru": "Отмена"
+	},
+	"command.settings": {
+		"en": "Open settings menu",
+		"ru": "Открыть настройки"
+	},
+	"command.model": {
+		"en": "Select model (opens selector UI)",
+		"ru": "Выбрать модель"
+	},
+	"command.tree": {
+		"en": "Navigate session tree (switch branches)",
+		"ru": "Перейти по дереву сеанса или сменить ветку"
+	},
+	"command.thinking": {
+		"en": "Set thinking level",
+		"ru": "Задать уровень рассуждений"
+	},
+	"command.scoped-models": {
+		"en": "Enable/disable models for Ctrl+P cycling",
+		"ru": "Выбрать модели для перебора по Ctrl+P"
+	},
+	"command.export": {
+		"en": "Export session (HTML default, or specify path: .html/.jsonl)",
+		"ru": "Экспортировать сеанс в HTML или JSONL"
+	},
+	"command.import": {
+		"en": "Import a JSONL session, preserving its ID and working directory",
+		"ru": "Импортировать сеанс JSONL, сохранив его ID и рабочий каталог"
+	},
+	"command.share": {
+		"en": "Share session via a Radius artifact or a GitHub gist",
+		"ru": "Поделиться сеансом через Radius или GitHub Gist"
+	},
+	"command.bug": {
+		"en": "Report a bug to the Pi developers",
+		"ru": "Сообщить об ошибке разработчикам Pi"
+	},
+	"command.copy": {
+		"en": "Copy last agent message to clipboard",
+		"ru": "Скопировать последнее сообщение агента"
+	},
+	"command.name": {
+		"en": "Set session display name",
+		"ru": "Задать имя сеанса"
+	},
+	"command.session": {
+		"en": "Show session info and stats",
+		"ru": "Показать сведения о сеансе и статистику"
+	},
+	"command.changelog": {
+		"en": "Show changelog entries",
+		"ru": "Показать журнал изменений"
+	},
+	"command.hotkeys": {
+		"en": "Show all keyboard shortcuts",
+		"ru": "Показать сочетания клавиш"
+	},
+	"command.fork": {
+		"en": "Create a new fork from a previous user message",
+		"ru": "Создать ветку от предыдущего сообщения пользователя"
+	},
+	"command.clone": {
+		"en": "Duplicate the current session at the current position",
+		"ru": "Скопировать текущий сеанс до выбранной точки"
+	},
+	"command.trust": {
+		"en": "Save project trust decision for future sessions",
+		"ru": "Сохранить решение о доверии к проекту"
+	},
+	"command.login": {
+		"en": "Configure provider authentication",
+		"ru": "Настроить вход у провайдера"
+	},
+	"command.logout": {
+		"en": "Remove provider authentication",
+		"ru": "Удалить учётные данные провайдера"
+	},
+	"command.new": {
+		"en": "Start a new session",
+		"ru": "Начать новый сеанс"
+	},
+	"command.compact": {
+		"en": "Manually compact the session context",
+		"ru": "Вручную сжать контекст сеанса"
+	},
+	"command.resume": {
+		"en": "Resume another session",
+		"ru": "Возобновить другой сеанс"
+	},
+	"command.reload": {
+		"en": "Reload keybindings, extensions, skills, prompts, themes, and context files",
+		"ru": "Перезагрузить сочетания клавиш, расширения, навыки, промпты, темы и контекст"
+	},
+	"command.quit": {
+		"en": "Quit {app}",
+		"ru": "Выйти из {app}"
+	},
+	"startup.interruptLong": {
+		"en": "to interrupt",
+		"ru": "прервать"
+	},
+	"startup.clear": {
+		"en": "to clear",
+		"ru": "очистить"
+	},
+	"startup.exit": {
+		"en": "to exit",
+		"ru": "выйти"
+	},
+	"startup.exitEmpty": {
+		"en": "to exit (empty)",
+		"ru": "выйти при пустом вводе"
+	},
+	"startup.suspend": {
+		"en": "to suspend",
+		"ru": "приостановить"
+	},
+	"startup.deleteEnd": {
+		"en": "to delete to end",
+		"ru": "удалить до конца строки"
+	},
+	"startup.cycleThinking": {
+		"en": "to cycle thinking level",
+		"ru": "сменить уровень рассуждений"
+	},
+	"startup.cycleModels": {
+		"en": "to cycle models",
+		"ru": "переключить модель"
+	},
+	"startup.selectModel": {
+		"en": "to select model",
+		"ru": "выбрать модель"
+	},
+	"startup.tools": {
+		"en": "to expand tools",
+		"ru": "развернуть вывод инструментов"
+	},
+	"startup.thinking": {
+		"en": "to expand thinking",
+		"ru": "развернуть рассуждения"
+	},
+	"startup.externalEditor": {
+		"en": "for external editor",
+		"ru": "открыть внешний редактор"
+	},
+	"startup.commandsLong": {
+		"en": "for commands",
+		"ru": "показать команды"
+	},
+	"startup.bash": {
+		"en": "to run bash",
+		"ru": "запустить bash"
+	},
+	"startup.bashNoContext": {
+		"en": "to run bash (no context)",
+		"ru": "запустить bash без передачи результата в контекст"
+	},
+	"startup.followUp": {
+		"en": "to queue follow-up",
+		"ru": "поставить сообщение в очередь"
+	},
+	"startup.dequeue": {
+		"en": "to edit all queued messages",
+		"ru": "отредактировать сообщения из очереди"
+	},
+	"startup.paste": {
+		"en": "to paste files on macOS, images, or text",
+		"ru": "вставить изображения, текст или файлы на macOS"
+	},
+	"startup.drop": {
+		"en": "drop files",
+		"ru": "перетащить файлы"
+	},
+	"startup.attach": {
+		"en": "to attach",
+		"ru": "прикрепить"
+	},
+	"startup.interrupt": {
+		"en": "interrupt",
+		"ru": "прервать"
+	},
+	"startup.clearExit": {
+		"en": "clear/exit",
+		"ru": "очистить / выйти"
+	},
+	"startup.commands": {
+		"en": "commands",
+		"ru": "команды"
+	},
+	"startup.more": {
+		"en": "more",
+		"ru": "ещё"
+	},
+	"cli.help.toolsDelta": {
+		"en": "Only +name/-name entries add to or remove from the defaults",
+		"ru": "Только записи +имя и -имя меняют список инструментов по умолчанию"
+	},
+	"cli.help.exclude": {
+		"en": "Comma-separated denylist of tool names or patterns (*) to disable",
+		"ru": "Отключаемые инструменты или шаблоны (*) через запятую"
+	},
+	"cli.help.excludeMcp": {
+		"en": "Applies to all tools, MCP tools included",
+		"ru": "Применяется ко всем инструментам, включая MCP"
+	},
+	"cli.help.thinking": {
+		"en": "Set thinking level: off, minimal, low, medium, high, xhigh, max",
+		"ru": "Уровень рассуждений: off, minimal, low, medium, high, xhigh, max"
+	},
+	"cli.help.extensions": {
+		"en": "Load an extension file or builtin:<name> (can be used multiple times)",
+		"ru": "Загрузить файл расширения или builtin:<name> (можно повторить)"
+	},
+	"cli.help.noExtensions": {
+		"en": "Disable extension discovery and built-in extensions (explicit -e paths still work)",
+		"ru": "Отключить поиск и встроенные расширения (явные пути -e работают)"
+	},
+	"cli.help.noMcp": {
+		"en": "Disable built-in MCP support: no servers connect and no MCP tools",
+		"ru": "Отключить подключение к серверам MCP и их инструменты"
+	},
+	"cli.help.skill": {
+		"en": "Load a skill file or directory (can be used multiple times)",
+		"ru": "Загрузить файл или каталог навыков (можно повторить)"
+	},
+	"cli.help.noSkills": {
+		"en": "Disable skills discovery and loading",
+		"ru": "Отключить поиск и загрузку навыков"
+	},
+	"cli.help.promptTemplate": {
+		"en": "Load a prompt template file or directory (can be used multiple times)",
+		"ru": "Загрузить файл или каталог шаблонов промптов (можно повторить)"
+	},
+	"cli.help.noTemplates": {
+		"en": "Disable prompt template discovery and loading",
+		"ru": "Отключить поиск и загрузку шаблонов промптов"
+	},
+	"cli.help.theme": {
+		"en": "Load a theme file or directory (can be used multiple times)",
+		"ru": "Загрузить файл или каталог тем (можно повторить)"
+	},
+	"cli.help.useTheme": {
+		"en": "Set the initial interactive theme for this run",
+		"ru": "Выбрать тему для текущего запуска"
+	},
+	"cli.help.noThemes": {
+		"en": "Disable theme discovery and loading",
+		"ru": "Отключить поиск и загрузку тем"
+	},
+	"cli.help.noContext": {
+		"en": "Disable AGENTS.md and CLAUDE.md discovery and loading",
+		"ru": "Отключить поиск и загрузку AGENTS.md и CLAUDE.md"
+	},
+	"cli.help.moreFlags": {
+		"en": "Extensions can register additional flags (e.g., --plan from plan-mode extension).",
+		"ru": "Расширения могут добавлять свои параметры, например --plan."
+	},
+	"cli.help.exApi": {
+		"en": "Print a provider API key for an external client",
+		"ru": "Вывести ключ API для внешнего клиента"
+	},
+	"cli.help.exBearer": {
+		"en": "Print an OAuth bearer token for an external client (refreshes if expired)",
+		"ru": "Вывести токен OAuth для внешнего клиента (обновляется при истечении)"
+	},
+	"cli.help.exInteractive": {
+		"en": "Interactive mode",
+		"ru": "Интерактивный режим"
+	},
+	"cli.help.exFiles": {
+		"en": "Include files in initial message",
+		"ru": "Включить файлы в первое сообщение"
+	},
+	"cli.help.exBatch": {
+		"en": "Non-interactive mode (process and exit)",
+		"ru": "Неинтерактивный режим: обработать запрос и выйти"
+	},
+	"cli.help.exDash": {
+		"en": "Prompt beginning with a dash",
+		"ru": "Запрос, начинающийся с дефиса"
+	},
+	"cli.help.exMultiple": {
+		"en": "Multiple messages (interactive)",
+		"ru": "Несколько сообщений в интерактивном режиме"
+	},
+	"cli.help.exContinue": {
+		"en": "Continue previous session",
+		"ru": "Продолжить предыдущий сеанс"
+	},
+	"cli.help.exNamed": {
+		"en": "Start a named session",
+		"ru": "Начать сеанс с именем"
+	},
+	"cli.help.exModel": {
+		"en": "Use different model",
+		"ru": "Выбрать другую модель"
+	},
+	"cli.help.exPrefix": {
+		"en": "Use model with provider prefix (no --provider needed)",
+		"ru": "Указать провайдера в имени модели (без --provider)"
+	},
+	"cli.help.exShorthand": {
+		"en": "Use model with thinking level shorthand",
+		"ru": "Указать уровень рассуждений вместе с моделью"
+	},
+	"cli.help.exCycling": {
+		"en": "Limit model cycling to specific models",
+		"ru": "Ограничить список моделей для перебора"
+	},
+	"cli.help.exGlob": {
+		"en": "Limit to a specific provider with glob pattern",
+		"ru": "Ограничить список моделей провайдером"
+	},
+	"cli.help.exFixed": {
+		"en": "Cycle models with fixed thinking levels",
+		"ru": "Перебирать модели с заданными уровнями рассуждений"
+	},
+	"cli.help.exThinking": {
+		"en": "Start with a specific thinking level",
+		"ru": "Начать с заданным уровнем рассуждений"
+	},
+	"cli.help.exRead": {
+		"en": "Read-only mode (no file modifications possible)",
+		"ru": "Режим чтения без изменения файлов"
+	},
+	"cli.help.exCodemode": {
+		"en": "Add codemode to the default tools",
+		"ru": "Добавить codemode к обычным инструментам"
+	},
+	"cli.help.exMcp": {
+		"en": "Codemode with only the tools of one MCP server",
+		"ru": "Codemode с инструментами одного сервера MCP"
+	},
+	"cli.help.exExclude": {
+		"en": "Disable one tool while keeping the rest available",
+		"ru": "Отключить один инструмент, оставив остальные"
+	},
+	"cli.help.exExport": {
+		"en": "Export a session file to HTML",
+		"ru": "Экспортировать файл сеанса в HTML"
+	},
+	"cli.help.toolRead": {
+		"en": "Read file contents",
+		"ru": "Читать содержимое файлов"
+	},
+	"cli.help.toolBash": {
+		"en": "Execute bash commands",
+		"ru": "Выполнять команды bash"
+	},
+	"cli.help.toolPwsh": {
+		"en": "Execute PowerShell commands on Windows",
+		"ru": "Выполнять команды PowerShell в Windows"
+	},
+	"cli.help.toolEdit": {
+		"en": "Edit files with find/replace",
+		"ru": "Редактировать файлы поиском и заменой"
+	},
+	"cli.help.toolWrite": {
+		"en": "Write files (creates/overwrites)",
+		"ru": "Создавать и перезаписывать файлы"
+	},
+	"cli.help.toolGrep": {
+		"en": "Search file contents (read-only, off by default)",
+		"ru": "Искать по содержимому файлов (по умолчанию отключено)"
+	},
+	"cli.help.toolFind": {
+		"en": "Find files by glob pattern (read-only, off by default)",
+		"ru": "Искать файлы по шаблону (по умолчанию отключено)"
+	},
+	"cli.help.toolLs": {
+		"en": "List directory contents (read-only, off by default)",
+		"ru": "Показывать содержимое каталога (по умолчанию отключено)"
+	},
+	"cli.package.config": {
+		"en": "Open the resource configuration TUI to enable or disable package resources.",
+		"ru": "Открыть настройки для включения или отключения ресурсов пакетов."
+	},
+	"cli.package.global": {
+		"en": "Without -l, starts in global settings (~/{dir}/agent/settings.json).",
+		"ru": "Без -l открываются глобальные настройки (~/{dir}/agent/settings.json)."
+	},
+	"cli.package.scope": {
+		"en": "Press Tab in the TUI to switch between global and project-local modes.",
+		"ru": "Tab переключает глобальные настройки и настройки проекта."
+	},
+	"cli.package.configLocal": {
+		"en": "Edit project overrides ({dir}/settings.json)",
+		"ru": "Редактировать настройки проекта ({dir}/settings.json)"
+	},
+	"cli.package.approveLocal": {
+		"en": "Trust project-local files for this command with -l",
+		"ru": "Доверять файлам проекта при запуске этой команды с -l"
+	},
+	"cli.package.ignoreLocal": {
+		"en": "Ignore project-local files for this command with -l",
+		"ru": "Игнорировать файлы проекта при запуске этой команды с -l"
+	},
+	"cli.package.install": {
+		"en": "Install a package and add it to settings.",
+		"ru": "Установить пакет и добавить его в настройки."
+	},
+	"cli.package.installLocal": {
+		"en": "Install project-locally ({dir}/settings.json)",
+		"ru": "Установить пакет для проекта ({dir}/settings.json)"
+	},
+	"cli.package.approve": {
+		"en": "Trust project-local files for this command",
+		"ru": "Доверять файлам проекта при выполнении этой команды"
+	},
+	"cli.package.ignore": {
+		"en": "Ignore project-local files for this command",
+		"ru": "Игнорировать файлы проекта при выполнении этой команды"
+	},
+	"cli.package.remove": {
+		"en": "Remove a package and its source from settings.",
+		"ru": "Удалить пакет и его источник из настроек."
+	},
+	"cli.package.alias": {
+		"en": "Alias:",
+		"ru": "Псевдоним:"
+	},
+	"cli.package.removeLocal": {
+		"en": "Remove from project settings ({dir}/settings.json)",
+		"ru": "Удалить из настроек проекта ({dir}/settings.json)"
+	},
+	"cli.package.update": {
+		"en": "Update pi, installed packages, or model catalogs.",
+		"ru": "Обновить pion, установленные пакеты или каталоги моделей."
+	},
+	"cli.package.updateSelf": {
+		"en": "Update pi only (default when no target is given)",
+		"ru": "Обновить только pion (по умолчанию)"
+	},
+	"cli.package.updateExtensions": {
+		"en": "Update installed packages only",
+		"ru": "Обновить только установленные пакеты"
+	},
+	"cli.package.updateModels": {
+		"en": "Refresh model catalogs only",
+		"ru": "Обновить только каталоги моделей"
+	},
+	"cli.package.updateAll": {
+		"en": "Update pi and installed packages",
+		"ru": "Обновить pion и установленные пакеты"
+	},
+	"cli.package.updateExtension": {
+		"en": "Update one package only",
+		"ru": "Обновить один пакет"
+	},
+	"cli.package.force": {
+		"en": "Reinstall {app} even if the current version is latest",
+		"ru": "Переустановить {app}, даже если версия уже последняя"
+	},
+	"cli.package.short": {
+		"en": "Short forms:",
+		"ru": "Короткие варианты:"
+	},
+	"cli.package.list": {
+		"en": "List installed packages from user and project settings.",
+		"ru": "Показать пакеты из пользовательских настроек и настроек проекта."
+	},
+	"cli.auth.summary": {
+		"en": "Log in to and out of model providers, print their credentials for external clients, or check that they are ready.",
+		"ru": "Управляйте входом у провайдеров, выдавайте учётные данные внешним клиентам и проверяйте готовность провайдеров."
+	},
+	"cli.auth.storage": {
+		"en": "Credentials are stored in {path}.",
+		"ru": "Учётные данные хранятся в {path}."
+	},
+	"cli.auth.login": {
+		"en": "Sign in with an account in the browser, or save an API key, then exit",
+		"ru": "Войти в браузере или сохранить ключ API и выйти"
+	},
+	"cli.auth.logout": {
+		"en": "Remove the stored credentials; environment variables and models.json stay",
+		"ru": "Удалить сохранённые учётные данные. Переменные среды и models.json сохраняются"
+	},
+	"cli.auth.printKey": {
+		"en": "Print the resolved API key",
+		"ru": "Вывести найденный ключ API"
+	},
+	"cli.auth.printToken": {
+		"en": "Print a resolved OAuth bearer token (refreshes if expired)",
+		"ru": "Вывести токен OAuth (с обновлением при истечении)"
+	},
+	"cli.auth.check": {
+		"en": "Print ready, not_ready, or invalid; exit with 0, 1, or 2",
+		"ru": "Вывести ready, not_ready или invalid и завершиться с кодом 0, 1 или 2"
+	},
+	"cli.auth.resolve": {
+		"en": "Options for print-api-key, print-bearer-token, and check (at least one is required):",
+		"ru": "Параметры print-api-key, print-bearer-token и check (нужен хотя бы один):"
+	},
+	"cli.auth.provider": {
+		"en": "Resolve credentials for a provider",
+		"ru": "Найти учётные данные провайдера"
+	},
+	"cli.auth.model": {
+		"en": "Resolve credentials from a model",
+		"ru": "Найти учётные данные по модели"
+	},
+	"cli.auth.loginOptions": {
+		"en": "Options for login:",
+		"ru": "Параметры login:"
+	},
+	"cli.auth.saveKey": {
+		"en": "Save an API key instead of signing in with an account",
+		"ru": "Сохранить ключ API вместо входа в аккаунт"
+	},
+	"cli.auth.browser": {
+		"en": "Do not open a browser; use another sign-in method, e.g. device code",
+		"ru": "Войти без открытия браузера, например по коду устройства"
+	},
+	"cli.auth.other": {
+		"en": "Other options:",
+		"ru": "Другие параметры:"
+	},
+	"cli.auth.expiry": {
+		"en": "Minimum remaining token lifetime for print-bearer-token, e.g. 30m or 1h",
+		"ru": "Минимальный срок действия токена для print-bearer-token, например 30m или 1h"
+	},
+	"cli.auth.json": {
+		"en": "Print the check result as JSON",
+		"ru": "Вывести результат проверки в JSON"
+	},
+	"cli.auth.credentials": {
+		"en": "Emit the credential from check, or include it in JSON output",
+		"ru": "Вывести учётные данные отдельно или включить их в JSON"
+	},
+	"cli.auth.noRefresh": {
+		"en": "Do not refresh expired OAuth credentials during check",
+		"ru": "Пропустить обновление просроченных токенов OAuth во время проверки"
+	},
+	"cli.mcp.summary": {
+		"en": "Configure and check MCP servers and sign in to OAuth servers without starting a session.",
+		"ru": "Настраивайте и проверяйте серверы MCP и выполняйте вход по OAuth без запуска сеанса."
+	},
+	"cli.mcp.config": {
+		"en": "Reads ~/{dir}/agent/mcp.json and, in trusted projects, {dir}/mcp.json.",
+		"ru": "Читает ~/{dir}/agent/mcp.json и {dir}/mcp.json в доверенных проектах."
+	},
+	"cli.mcp.add": {
+		"en": "Add or replace a server in mcp.json",
+		"ru": "Добавить или заменить сервер в mcp.json"
+	},
+	"cli.mcp.remove": {
+		"en": "Remove a server from mcp.json",
+		"ru": "Удалить сервер из mcp.json"
+	},
+	"cli.mcp.list": {
+		"en": "Show state, tools, and errors (exits 1 on failure)",
+		"ru": "Показать состояние, инструменты и ошибки (код выхода 1 при сбое)"
+	},
+	"cli.mcp.login": {
+		"en": "Sign in through the browser",
+		"ru": "Войти через браузер"
+	},
+	"cli.mcp.logout": {
+		"en": "Delete the stored OAuth credentials",
+		"ru": "Удалить сохранённые учётные данные OAuth"
+	},
+	"cli.mcp.localOptions": {
+		"en": "Options for add, remove, login, and logout:",
+		"ru": "Параметры add, remove, login и logout:"
+	},
+	"cli.mcp.local": {
+		"en": "Use {dir}/mcp.json in the current project instead of the global file",
+		"ru": "Использовать {dir}/mcp.json текущего проекта вместо глобального файла"
+	},
+	"cli.mcp.addOptions": {
+		"en": "Options for add:",
+		"ru": "Параметры add:"
+	},
+	"cli.mcp.url": {
+		"en": "Streamable HTTP server URL (instead of a command)",
+		"ru": "Адрес сервера Streamable HTTP вместо команды"
+	},
+	"cli.mcp.env": {
+		"en": "Environment variable for a stdio server (repeatable)",
+		"ru": "Переменная среды для сервера stdio (можно повторить)"
+	},
+	"cli.mcp.cwd": {
+		"en": "Working directory for a stdio server",
+		"ru": "Рабочий каталог сервера stdio"
+	},
+	"cli.mcp.header": {
+		"en": "HTTP header (repeatable)",
+		"ru": "Заголовок HTTP (можно повторить)"
+	},
+	"cli.mcp.clientId": {
+		"en": "Pre-registered OAuth client id",
+		"ru": "ID зарегистрированного клиента OAuth"
+	},
+	"cli.mcp.callback": {
+		"en": "Fixed OAuth callback port",
+		"ru": "Фиксированный порт для обратного вызова OAuth"
+	},
+	"cli.mcp.clientName": {
+		"en": "Client name sent when registering with the OAuth server",
+		"ru": "Имя клиента при регистрации на сервере OAuth"
+	},
+	"cli.mcp.registration": {
+		"en": "auto (default), cimd, or dcr",
+		"ru": "auto (по умолчанию), cimd или dcr"
+	},
+	"cli.mcp.exposure": {
+		"en": "codemode (default), deferred, direct, or hidden",
+		"ru": "codemode (по умолчанию), deferred, direct или hidden"
+	},
+	"cli.mcp.description": {
+		"en": "What the server offers, shown in the system prompt",
+		"ru": "Описание возможностей сервера для системного промпта"
+	},
+	"cli.mcp.json": {
+		"en": "Print the list as JSON",
+		"ru": "Вывести список в JSON"
+	},
+	"cli.mcp.timeout": {
+		"en": "Time limit for the whole sign-in (default: 300)",
+		"ru": "Лимит времени на вход в секундах (по умолчанию 300)"
+	},
+	"cli.help.exPrompt": {
+		"en": "Interactive mode with initial prompt",
+		"ru": "Интерактивный режим с начальным запросом"
+	},
+	"startup.twice": {
+		"en": "{key} twice",
+		"ru": "{key} дважды"
+	},
+	"startup.moreWithResources": {
+		"en": "Press {key} to show full startup help and loaded resources.",
+		"ru": "Нажмите {key}, чтобы увидеть справку и загруженные ресурсы."
+	},
+	"startup.moreHelp": {
+		"en": "Press {key} to show full startup help.",
+		"ru": "Нажмите {key}, чтобы увидеть полную справку."
+	},
+	"startup.onboarding": {
+		"en": "{app} can explain its own features and look up its docs. Ask it how to use or extend {app}.",
+		"ru": "{app} может объяснить свои функции и найти ответ в документации. Спросите, как пользоваться {app} или добавить расширение."
+	},
+	"settings.empty": {
+		"en": "No settings available",
+		"ru": "Нет доступных настроек"
+	},
+	"settings.noMatch": {
+		"en": "No matching settings",
+		"ru": "Подходящие настройки не найдены"
+	},
+	"settings.search": {
+		"en": "Type to search",
+		"ru": "Введите текст для поиска"
+	},
+	"settings.keys": {
+		"en": "{confirm} to change · {cancel} to cancel",
+		"ru": "{confirm} — изменить · {cancel} — отменить"
+	},
+	"settings.true": {
+		"en": "true",
+		"ru": "да"
+	},
+	"settings.false": {
+		"en": "false",
+		"ru": "нет"
+	}
+}

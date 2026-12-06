@@ -12,6 +12,7 @@ import { APP_NAME, CONFIG_DIR_NAME } from "../../config.ts";
 import { validateMcpServerConfig } from "../../core/mcp-servers.ts";
 import { ModelRuntime } from "../../core/model-runtime.ts";
 import { ProjectTrustStore } from "../../core/trust-manager.ts";
+import { t } from "../../i18n/ui.ts";
 import { openBrowser } from "../../utils/open-browser.ts";
 import { questionTerminal } from "../../utils/terminal-question.ts";
 import {
@@ -31,7 +32,8 @@ import {
 	signInMcpServer,
 } from "./runtime.ts";
 
-const HELP = `${chalk.bold("Usage:")}
+function getHelp(): string {
+	return `${chalk.bold(t("cli.help.usage", "Usage:"))}
   ${APP_NAME} mcp add <server> [options] -- <command> [args...]
   ${APP_NAME} mcp add <server> [options] --url <url>
   ${APP_NAME} mcp remove <server> [-l]
@@ -39,41 +41,42 @@ const HELP = `${chalk.bold("Usage:")}
   ${APP_NAME} mcp login <server> [-l] [--timeout <seconds>]
   ${APP_NAME} mcp logout <server> [-l]
 
-Configure and check MCP servers and sign in to OAuth servers without starting a session.
-Reads ~/${CONFIG_DIR_NAME}/agent/mcp.json and, in trusted projects, ${CONFIG_DIR_NAME}/mcp.json.
+${t("cli.mcp.summary", "Configure and check MCP servers and sign in to OAuth servers without starting a session.")}
+${t("cli.mcp.config", "Reads ~/{dir}/agent/mcp.json and, in trusted projects, {dir}/mcp.json.", { dir: CONFIG_DIR_NAME })}
 
-Commands:
-  add <server>            Add or replace a server in mcp.json
-  remove <server>         Remove a server from mcp.json
-  list                    Show state, tools, and errors (exits 1 on failure)
-  login <server>          Sign in through the browser
-  logout <server>         Delete the stored OAuth credentials
+${t("cli.help.commands", "Commands:")}
+  add <server>            ${t("cli.mcp.add", "Add or replace a server in mcp.json")}
+  remove <server>         ${t("cli.mcp.remove", "Remove a server from mcp.json")}
+  list                    ${t("cli.mcp.list", "Show state, tools, and errors (exits 1 on failure)")}
+  login <server>          ${t("cli.mcp.login", "Sign in through the browser")}
+  logout <server>         ${t("cli.mcp.logout", "Delete the stored OAuth credentials")}
 
-Options for add, remove, login, and logout:
-  -l, --local             Use ${CONFIG_DIR_NAME}/mcp.json in the current project instead of the global file
+${t("cli.mcp.localOptions", "Options for add, remove, login, and logout:")}
+  -l, --local             ${t("cli.mcp.local", "Use {dir}/mcp.json in the current project instead of the global file", { dir: CONFIG_DIR_NAME })}
 
-Options for add:
-  --url <url>             Streamable HTTP server URL (instead of a command)
-  --env <KEY=VALUE>       Environment variable for a stdio server (repeatable)
-  --cwd <dir>             Working directory for a stdio server
-  --header <KEY=VALUE>    HTTP header (repeatable)
+${t("cli.mcp.addOptions", "Options for add:")}
+  --url <url>             ${t("cli.mcp.url", "Streamable HTTP server URL (instead of a command)")}
+  --env <KEY=VALUE>       ${t("cli.mcp.env", "Environment variable for a stdio server (repeatable)")}
+  --cwd <dir>             ${t("cli.mcp.cwd", "Working directory for a stdio server")}
+  --header <KEY=VALUE>    ${t("cli.mcp.header", "HTTP header (repeatable)")}
   --bearer-token-env-var <NAME>
                           Send "Authorization: Bearer \${NAME}"
-  --oauth-client-id <id>  Pre-registered OAuth client id
+  --oauth-client-id <id>  ${t("cli.mcp.clientId", "Pre-registered OAuth client id")}
   --oauth-client-secret <secret>
                           OAuth client secret (may be \${NAME} or !command)
   --oauth-callback-port <port>
-                          Fixed OAuth callback port
+                          ${t("cli.mcp.callback", "Fixed OAuth callback port")}
   --oauth-client-name <name>
-                          Client name sent when registering with the OAuth server
+                          ${t("cli.mcp.clientName", "Client name sent when registering with the OAuth server")}
   --oauth-client-registration <mode>
-                          auto (default), cimd, or dcr
-  --exposure <mode>       codemode (default), deferred, direct, or hidden
-  --description <text>    What the server offers, shown in the system prompt
+                          ${t("cli.mcp.registration", "auto (default), cimd, or dcr")}
+  --exposure <mode>       ${t("cli.mcp.exposure", "codemode (default), deferred, direct, or hidden")}
+  --description <text>    ${t("cli.mcp.description", "What the server offers, shown in the system prompt")}
 
-Other options:
-  --json                  Print the list as JSON
-  --timeout <seconds>     Time limit for the whole sign-in (default: 300)`;
+${t("cli.auth.other", "Other options:")}
+  --json                  ${t("cli.mcp.json", "Print the list as JSON")}
+  --timeout <seconds>     ${t("cli.mcp.timeout", "Time limit for the whole sign-in (default: 300)")}`;
+}
 
 const HELP_HINT = chalk.dim(`Use "${APP_NAME} mcp --help" for usage.`);
 
@@ -227,7 +230,7 @@ export async function runMcpCommand(args: string[], options: McpCommandOptions):
 	const error = options.error ?? ((line: string) => console.error(line));
 	const [command, ...rest] = args;
 	if (command === undefined || command === "help" || args.includes("--help") || args.includes("-h")) {
-		log(HELP);
+		log(getHelp());
 		return 0;
 	}
 

@@ -26,6 +26,7 @@ import {
 	type TuiMode,
 	type WarningSettings,
 } from "../../../core/settings-manager.ts";
+import { t, type UiLocale } from "../../../i18n/ui.ts";
 import {
 	getSettingsListTheme,
 	parseAutoThemeSetting,
@@ -60,6 +61,7 @@ const DEFAULT_PROJECT_TRUST_BY_LABEL = new Map(
 );
 
 export interface SettingsConfig {
+	language?: { value: UiLocale; onChange: (locale: UiLocale) => void };
 	autoCompact: boolean;
 	defaultModel: string;
 	currentModel?: Model<any>;
@@ -149,6 +151,23 @@ interface ToggleSetting<K extends string> {
 	description: string;
 }
 
+function settingsListText() {
+	return {
+		text: {
+			empty: t("settings.empty", "No settings available"),
+			noMatch: t("settings.noMatch", "No matching settings"),
+			searchHint: t("settings.search", "Type to search"),
+			keysHint: (confirm: string, cancel: string) =>
+				t("settings.keys", "{confirm} to change · {cancel} to cancel", { confirm, cancel }),
+		},
+		valueLabel: (value: string) => {
+			if (value === "true") return t("settings.true", "true");
+			if (value === "false") return t("settings.false", "false");
+			return value;
+		},
+	};
+}
+
 const WARNING_TOGGLES: readonly ToggleSetting<keyof WarningSettings>[] = [
 	{
 		key: "anthropicExtraUsage",
@@ -165,7 +184,9 @@ const NOTICE_TOGGLES: readonly ToggleSetting<keyof NoticeSettings>[] = [
 	},
 	{
 		key: "cacheWarming",
-		label: "Cache warming",
+		get label() {
+			return t("settings.cacheWarming", "Cache warming");
+		},
 		description: "Show the cost of cache warming requests",
 	},
 	{
@@ -210,6 +231,7 @@ class ToggleSettingsSubmenu<K extends string> extends Container {
 			// Item ids are the toggle keys.
 			(id, newValue) => onChange(id as K, newValue === "true"),
 			onCancel,
+			settingsListText(),
 		);
 
 		this.addChild(this.settingsList);
@@ -516,14 +538,14 @@ export class SettingsSelectorComponent extends Container {
 		const items: SettingItem[] = [
 			{
 				id: "autocompact",
-				label: "Auto-compact",
-				description: "Automatically compact context when it gets too large",
+				label: t("settings.autocompact", "Auto-compact"),
+				description: t("settings.autocompactDetails", "Automatically compact context when it gets too large"),
 				currentValue: config.autoCompact ? "true" : "false",
 				values: ["true", "false"],
 			},
 			{
 				id: "steering-mode",
-				label: "Steering mode",
+				label: t("settings.steering", "Steering mode"),
 				description:
 					"Enter while streaming queues steering messages. 'one-at-a-time': deliver one, wait for response. 'all': deliver all at once.",
 				currentValue: config.steeringMode,
@@ -531,21 +553,24 @@ export class SettingsSelectorComponent extends Container {
 			},
 			{
 				id: "follow-up-mode",
-				label: "Follow-up mode",
+				label: t("settings.followUp", "Follow-up mode"),
 				description: `${followUpKey} queues follow-up messages until agent stops. 'one-at-a-time': deliver one, wait for response. 'all': deliver all at once.`,
 				currentValue: config.followUpMode,
 				values: ["one-at-a-time", "all"],
 			},
 			{
 				id: "transport",
-				label: "Transport",
-				description: "Preferred transport for providers that support multiple transports",
+				label: t("settings.transport", "Transport"),
+				description: t(
+					"settings.transportDetails",
+					"Preferred transport for providers that support multiple transports",
+				),
 				currentValue: config.transport,
 				values: ["sse", "websocket", "websocket-cached", "auto"],
 			},
 			{
 				id: "share-destination",
-				label: "Session share destination",
+				label: t("settings.shareDestination", "Session share destination"),
 				description:
 					"Where to upload sessions with /share (auto prefers Radius when authenticated, otherwise GitHub Gist)",
 				currentValue: config.sessionShareDestination,
@@ -553,7 +578,7 @@ export class SettingsSelectorComponent extends Container {
 			},
 			{
 				id: "http-idle-timeout",
-				label: "HTTP idle timeout",
+				label: t("settings.idleTimeout", "HTTP idle timeout"),
 				description:
 					"Maximum idle gap while waiting for HTTP headers or body chunks. Disable for local models that pause longer than five minutes.",
 				currentValue: formatHttpIdleTimeoutMs(config.httpIdleTimeoutMs),
@@ -561,7 +586,7 @@ export class SettingsSelectorComponent extends Container {
 			},
 			{
 				id: "cache-warming-mode",
-				label: "Cache warming",
+				label: t("settings.cacheWarming", "Cache warming"),
 				description:
 					"off; streaming while the agent runs; idle also between runs while continuation stays profitable",
 				currentValue: config.cacheWarmingMode,
@@ -569,57 +594,63 @@ export class SettingsSelectorComponent extends Container {
 			},
 			{
 				id: "hide-thinking",
-				label: "Hide thinking",
-				description: "Hide thinking blocks in assistant responses",
+				label: t("settings.hideThinking", "Hide thinking"),
+				description: t("settings.hideThinkingDetails", "Hide thinking blocks in assistant responses"),
 				currentValue: config.hideThinkingBlock ? "true" : "false",
 				values: ["true", "false"],
 			},
 			{
 				id: "mermaid-rendering",
-				label: "Mermaid diagrams",
-				description: "Render Mermaid code blocks as Unicode diagrams",
+				label: t("settings.mermaid", "Mermaid diagrams"),
+				description: t("settings.mermaidDetails", "Render Mermaid code blocks as Unicode diagrams"),
 				currentValue: config.mermaidRenderingMode,
 				values: ["off", "final", "streaming"],
 			},
 			{
 				id: "collapse-changelog",
-				label: "Collapse changelog",
-				description: "Show condensed changelog after updates",
+				label: t("settings.changelog", "Collapse changelog"),
+				description: t("settings.changelogDetails", "Show condensed changelog after updates"),
 				currentValue: config.collapseChangelog ? "true" : "false",
 				values: ["true", "false"],
 			},
 			{
 				id: "quiet-startup",
-				label: "Quiet startup",
-				description: "Disable verbose printing at startup (header: keep only the startup header)",
+				label: t("settings.quietStartup", "Quiet startup"),
+				description: t(
+					"settings.quietStartupDetails",
+					"Disable verbose printing at startup (header: keep only the startup header)",
+				),
 				currentValue: String(config.quietStartup),
 				values: ["true", "header", "false"],
 			},
 			{
 				id: "default-project-trust",
-				label: "Default project trust",
-				description: "Fallback behavior when no extension or saved trust decision decides project trust",
+				label: t("settings.trust", "Default project trust"),
+				description: t(
+					"settings.trustDetails",
+					"Fallback behavior when no extension or saved trust decision decides project trust",
+				),
 				currentValue: DEFAULT_PROJECT_TRUST_LABELS[config.defaultProjectTrust],
 				values: Object.values(DEFAULT_PROJECT_TRUST_LABELS),
 			},
 			{
 				id: "double-escape-action",
-				label: "Double-escape action",
-				description: "Action when pressing Escape twice with empty editor",
+				label: t("settings.doubleEscape", "Double-escape action"),
+				description: t("settings.doubleEscapeDetails", "Action when pressing Escape twice with empty editor"),
 				currentValue: config.doubleEscapeAction,
 				values: ["tree", "fork", "none"],
 			},
 			{
 				id: "tree-filter-mode",
-				label: "Tree filter mode",
-				description: "Default filter when opening /tree",
+				label: t("settings.tree", "Tree filter mode"),
+				description: t("settings.treeDetails", "Default filter when opening /tree"),
 				currentValue: config.treeFilterMode,
 				values: ["default", "no-tools", "user-only", "labeled-only", "all"],
 			},
 			{
 				id: "warnings",
-				label: "Warnings",
-				description: "Enable or disable individual warnings",
+				label: t("settings.warnings", "Warnings"),
+				description: t("settings.warningsDetails", "Enable or disable individual warnings"),
 				currentValue: "configure",
 				submenu: (_currentValue, done) =>
 					new ToggleSettingsSubmenu(
@@ -635,8 +666,11 @@ export class SettingsSelectorComponent extends Container {
 			},
 			{
 				id: "notices",
-				label: "Notices",
-				description: "Notices about cache misses, cache warming, compaction costs and dropped reasoning",
+				label: t("settings.notices", "Notices"),
+				description: t(
+					"settings.noticesDetails",
+					"Notices about cache misses, cache warming, compaction costs and dropped reasoning",
+				),
 				currentValue: "configure",
 				submenu: (_currentValue, done) =>
 					new ToggleSettingsSubmenu(
@@ -652,7 +686,7 @@ export class SettingsSelectorComponent extends Container {
 			},
 			{
 				id: "model-thinking",
-				label: "Default thinking level per model",
+				label: t("settings.thinking", "Default thinking level per model"),
 				description: `Override the default thinking level for specific models. ${cycleThinkingKey} cycles in-session.`,
 				currentValue: modelThinkingOverridesSummary(currentModelThinkingLevels),
 				submenu: (_currentValue, done) => {
@@ -683,8 +717,11 @@ export class SettingsSelectorComponent extends Container {
 								if (items.length === 0) {
 									items.push({
 										value: "__none__",
-										label: "No models available",
-										description: "Log in to a provider or configure an API key first",
+										label: t("settings.noModels", "No models available"),
+										description: t(
+											"settings.noModelsDetails",
+											"Log in to a provider or configure an API key first",
+										),
 									});
 								}
 								return items;
@@ -753,35 +790,44 @@ export class SettingsSelectorComponent extends Container {
 			},
 			{
 				id: "tui-mode",
-				label: "TUI mode",
-				description: "Interface layout; regular mode uses the terminal's normal scrollback",
+				label: t("settings.tui", "TUI mode"),
+				description: t(
+					"settings.tuiDetails",
+					"Interface layout; regular mode uses the terminal's normal scrollback",
+				),
 				currentValue: config.tuiMode,
 				values: ["regular", "fullscreen"],
 			},
 			{
 				id: "fullscreen-exit-output",
-				label: "Fullscreen exit output",
-				description: "Print the transcript or only a session resume hint when exiting fullscreen mode",
+				label: t("settings.fullscreenExit", "Fullscreen exit output"),
+				description: t(
+					"settings.fullscreenExitDetails",
+					"Print the transcript or only a session resume hint when exiting fullscreen mode",
+				),
 				currentValue: config.fullscreenExitOutput,
 				values: ["transcript", "resume-hint"],
 			},
 			{
 				id: "fullscreen-scrollbar",
-				label: "Fullscreen scrollbar",
-				description: "Scrollbar behavior in fullscreen mode; has no effect in regular mode",
+				label: t("settings.fullscreenScrollbar", "Fullscreen scrollbar"),
+				description: t(
+					"settings.fullscreenScrollbarDetails",
+					"Scrollbar behavior in fullscreen mode; has no effect in regular mode",
+				),
 				currentValue: config.fullscreenScrollbar,
 				values: ["auto", "always", "hidden"],
 			},
 			{
 				id: "fullscreen-copy-on-select",
-				label: "Fullscreen copy on select",
+				label: t("settings.fullscreenCopy", "Fullscreen copy on select"),
 				description: `Automatically copy selected text in fullscreen mode; disable to copy selections with ${keyDisplayText("app.message.copy")}`,
 				currentValue: config.fullscreenCopyOnSelect ? "true" : "false",
 				values: ["true", "false"],
 			},
 			{
 				id: "fullscreen-wheel-scroll-lines",
-				label: "Fullscreen wheel scrolling",
+				label: t("settings.fullscreenWheel", "Fullscreen wheel scrolling"),
 				description:
 					"Lines per mouse-wheel event in fullscreen mode; 'auto' speeds up fast wheel spins where the terminal does not",
 				currentValue: String(config.fullscreenWheelScrollLines),
@@ -795,28 +841,38 @@ export class SettingsSelectorComponent extends Container {
 			},
 			{
 				id: "theme",
-				label: "Theme",
-				description: "Color theme for the interface",
+				label: t("settings.theme", "Theme"),
+				description: t("settings.themeDetails", "Color theme for the interface"),
 				currentValue: config.currentTheme,
 				submenu: (currentValue, done) =>
 					new ThemeSubmenu(currentValue, config.terminalTheme, config.availableThemes, callbacks, done),
 			},
 		];
 
+		if (config.language) {
+			items.unshift({
+				id: "locale",
+				label: t("settings.locale", "Interface language"),
+				description: t("settings.localeRestart", "Restart pion to apply the language change."),
+				currentValue: config.language.value === "ru" ? "Русский" : "English",
+				values: ["Русский", "English"],
+			});
+		}
+
 		// Only show image toggle if terminal supports it
 		if (supportsImages) {
 			// Insert after autocompact
 			items.splice(1, 0, {
 				id: "show-images",
-				label: "Show images",
-				description: "Render images inline in terminal",
+				label: t("settings.showImages", "Show images"),
+				description: t("settings.showImagesDetails", "Render images inline in terminal"),
 				currentValue: config.showImages ? "true" : "false",
 				values: ["true", "false"],
 			});
 			items.splice(2, 0, {
 				id: "image-width-cells",
-				label: "Image width",
-				description: "Preferred inline image width in terminal cells",
+				label: t("settings.imageWidth", "Image width"),
+				description: t("settings.imageWidthDetails", "Preferred inline image width in terminal cells"),
 				currentValue: String(config.imageWidthCells),
 				values: ["60", "80", "120"],
 			});
@@ -825,8 +881,11 @@ export class SettingsSelectorComponent extends Container {
 		// Image auto-resize toggle (always available, affects both attached and read images)
 		items.splice(supportsImages ? 3 : 1, 0, {
 			id: "auto-resize-images",
-			label: "Auto-resize images",
-			description: "Resize large images to 2000x2000 max for better model compatibility",
+			label: t("settings.resizeImages", "Auto-resize images"),
+			description: t(
+				"settings.resizeImagesDetails",
+				"Resize large images to 2000x2000 max for better model compatibility",
+			),
 			currentValue: config.autoResizeImages ? "true" : "false",
 			values: ["true", "false"],
 		});
@@ -835,8 +894,8 @@ export class SettingsSelectorComponent extends Container {
 		const autoResizeIndex = items.findIndex((item) => item.id === "auto-resize-images");
 		items.splice(autoResizeIndex + 1, 0, {
 			id: "block-images",
-			label: "Block images",
-			description: "Prevent images from being sent to LLM providers",
+			label: t("settings.blockImages", "Block images"),
+			description: t("settings.blockImagesDetails", "Prevent images from being sent to LLM providers"),
 			currentValue: config.blockImages ? "true" : "false",
 			values: ["true", "false"],
 		});
@@ -845,8 +904,8 @@ export class SettingsSelectorComponent extends Container {
 		const blockImagesIndex = items.findIndex((item) => item.id === "block-images");
 		items.splice(blockImagesIndex + 1, 0, {
 			id: "skill-commands",
-			label: "Skill commands",
-			description: "Register skills as /skill:name commands",
+			label: t("settings.skills", "Skill commands"),
+			description: t("settings.skillsDetails", "Register skills as /skill:name commands"),
 			currentValue: config.enableSkillCommands ? "true" : "false",
 			values: ["true", "false"],
 		});
@@ -855,8 +914,8 @@ export class SettingsSelectorComponent extends Container {
 		const skillCommandsIndex = items.findIndex((item) => item.id === "skill-commands");
 		items.splice(skillCommandsIndex + 1, 0, {
 			id: "show-hardware-cursor",
-			label: "Show hardware cursor",
-			description: "Use the terminal cursor instead of Pi's drawn cursor",
+			label: t("settings.cursor", "Show hardware cursor"),
+			description: t("settings.cursorDetails", "Use the terminal cursor instead of Pi's drawn cursor"),
 			currentValue: config.showHardwareCursor ? "true" : "false",
 			values: ["true", "false"],
 		});
@@ -865,8 +924,8 @@ export class SettingsSelectorComponent extends Container {
 		const hardwareCursorIndex = items.findIndex((item) => item.id === "show-hardware-cursor");
 		items.splice(hardwareCursorIndex + 1, 0, {
 			id: "editor-padding",
-			label: "Editor padding",
-			description: "Horizontal padding for input editor (0-3)",
+			label: t("settings.editorPadding", "Editor padding"),
+			description: t("settings.editorPaddingDetails", "Horizontal padding for input editor (0-3)"),
 			currentValue: String(config.editorPaddingX),
 			values: ["0", "1", "2", "3"],
 		});
@@ -875,8 +934,11 @@ export class SettingsSelectorComponent extends Container {
 		const editorPaddingIndex = items.findIndex((item) => item.id === "editor-padding");
 		items.splice(editorPaddingIndex + 1, 0, {
 			id: "output-padding",
-			label: "Output padding",
-			description: "Horizontal padding for messages, tool output, and command output",
+			label: t("settings.outputPadding", "Output padding"),
+			description: t(
+				"settings.outputPaddingDetails",
+				"Horizontal padding for messages, tool output, and command output",
+			),
 			currentValue: String(config.outputPad),
 			values: ["0", "1"],
 		});
@@ -885,8 +947,8 @@ export class SettingsSelectorComponent extends Container {
 		const outputPaddingIndex = items.findIndex((item) => item.id === "output-padding");
 		items.splice(outputPaddingIndex + 1, 0, {
 			id: "autocomplete-max-visible",
-			label: "Autocomplete max items",
-			description: "Max visible items in autocomplete dropdown (3-20)",
+			label: t("settings.autocomplete", "Autocomplete max items"),
+			description: t("settings.autocompleteDetails", "Max visible items in autocomplete dropdown (3-20)"),
 			currentValue: String(config.autocompleteMaxVisible),
 			values: ["3", "5", "7", "10", "15", "20"],
 		});
@@ -895,8 +957,8 @@ export class SettingsSelectorComponent extends Container {
 		const autocompleteIndex = items.findIndex((item) => item.id === "autocomplete-max-visible");
 		items.splice(autocompleteIndex + 1, 0, {
 			id: "clear-on-shrink",
-			label: "Clear on shrink",
-			description: "Clear empty rows when content shrinks (may cause flicker)",
+			label: t("settings.clearOnShrink", "Clear on shrink"),
+			description: t("settings.clearOnShrinkDetails", "Clear empty rows when content shrinks (may cause flicker)"),
 			currentValue: config.clearOnShrink ? "true" : "false",
 			values: ["true", "false"],
 		});
@@ -905,8 +967,8 @@ export class SettingsSelectorComponent extends Container {
 		const clearOnShrinkIndex = items.findIndex((item) => item.id === "clear-on-shrink");
 		items.splice(clearOnShrinkIndex + 1, 0, {
 			id: "terminal-progress",
-			label: "Terminal progress",
-			description: "Show OSC 9;4 progress indicators in the terminal tab bar",
+			label: t("settings.progress", "Terminal progress"),
+			description: t("settings.progressDetails", "Show OSC 9;4 progress indicators in the terminal tab bar"),
 			currentValue: config.showTerminalProgress ? "true" : "false",
 			values: ["true", "false"],
 		});
@@ -1023,10 +1085,13 @@ export class SettingsSelectorComponent extends Container {
 					case "theme":
 						callbacks.onThemeChange(newValue);
 						break;
+					case "locale":
+						config.language?.onChange(newValue === "Русский" ? "ru" : "en");
+						break;
 				}
 			},
 			callbacks.onCancel,
-			{ enableSearch: true },
+			{ enableSearch: true, ...settingsListText() },
 		);
 
 		this.addChild(this.settingsList);

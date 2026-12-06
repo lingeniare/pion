@@ -15,6 +15,7 @@ import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, TextContent } from "@earendil-works/pi-ai";
 import { Key } from "@earendil-works/pi-tui";
 import type { ExtensionAPI, ExtensionContext, ExtensionFactory } from "../../core/extensions/types.ts";
+import { t } from "../../i18n/ui.ts";
 import {
 	allStepsComplete,
 	extractTodoItems,
@@ -61,7 +62,7 @@ export function createPlanModeExtension(): ExtensionFactory {
 		let toolsBeforePlanMode: string[] | undefined;
 
 		pi.registerFlag("plan", {
-			description: "Start in plan mode (read-only exploration)",
+			description: t("plan.start", "Start in plan mode (read-only exploration)"),
 			type: "boolean",
 			default: false,
 		});
@@ -69,9 +70,15 @@ export function createPlanModeExtension(): ExtensionFactory {
 		function updateStatus(ctx: ExtensionContext): void {
 			if (executionMode && todoItems.length > 0) {
 				const completed = todoItems.filter((t) => t.completed).length;
-				ctx.ui.setStatus("plan-mode", ctx.ui.theme.fg("accent", `plan ${completed}/${todoItems.length}`));
+				ctx.ui.setStatus(
+					"plan-mode",
+					ctx.ui.theme.fg(
+						"accent",
+						t("plan.progressStatus", "plan {completed}/{total}", { completed, total: todoItems.length }),
+					),
+				);
 			} else if (planModeEnabled) {
-				ctx.ui.setStatus("plan-mode", ctx.ui.theme.fg("warning", "plan mode"));
+				ctx.ui.setStatus("plan-mode", ctx.ui.theme.fg("warning", t("plan.status", "plan mode")));
 			} else {
 				ctx.ui.setStatus("plan-mode", undefined);
 			}
@@ -136,34 +143,34 @@ export function createPlanModeExtension(): ExtensionFactory {
 
 			if (planModeEnabled) {
 				enablePlanModeTools();
-				ctx.ui.notify("Plan mode enabled. Write tools disabled, bash is read-only.", "info");
+				ctx.ui.notify(t("plan.enabled", "Plan mode enabled. Write tools disabled, bash is read-only."), "info");
 			} else {
 				restoreNormalModeTools();
-				ctx.ui.notify("Plan mode disabled. Full access restored.", "info");
+				ctx.ui.notify(t("plan.disabled", "Plan mode disabled. Full access restored."), "info");
 			}
 			updateStatus(ctx);
 			persistState();
 		}
 
 		pi.registerCommand("plan", {
-			description: "Toggle plan mode (read-only exploration)",
+			description: t("plan.command", "Toggle plan mode (read-only exploration)"),
 			handler: async (_args, ctx) => togglePlanMode(ctx),
 		});
 
 		pi.registerCommand("todos", {
-			description: "Show the current plan steps",
+			description: t("plan.todos", "Show the current plan steps"),
 			handler: async (_args, ctx) => {
 				if (todoItems.length === 0) {
-					ctx.ui.notify("No plan steps. Create a plan first with /plan", "info");
+					ctx.ui.notify(t("plan.empty", "No plan steps. Create a plan first with /plan"), "info");
 					return;
 				}
 				const list = todoItems.map((item, i) => `${i + 1}. ${item.completed ? "✓" : "○"} ${item.text}`).join("\n");
-				ctx.ui.notify(`Plan progress:\n${list}`, "info");
+				ctx.ui.notify(t("plan.progress", "Plan progress:\n{list}", { list }), "info");
 			},
 		});
 
 		pi.registerShortcut(Key.ctrlAlt("p"), {
-			description: "Toggle plan mode",
+			description: t("plan.shortcut", "Toggle plan mode"),
 			handler: async (ctx) => togglePlanMode(ctx),
 		});
 
@@ -289,22 +296,30 @@ After completing a step, include a [DONE:n] tag in your response.`,
 		});
 
 		async function promptPlanAction(ctx: ExtensionContext): Promise<void> {
-			const choice = await ctx.ui.select(`Plan ready — ${todoItems.length} steps. What next?`, [
-				"Execute the plan",
-				"Edit the plan first",
-				"Refine the plan with feedback",
-				"Stay in plan mode",
-			]);
+			const execute = t("plan.execute", "Execute the plan");
+			const edit = t("plan.edit", "Edit the plan first");
+			const refine = t("plan.refine", "Refine the plan with feedback");
+			const stay = t("plan.stay", "Stay in plan mode");
+			const choice = await ctx.ui.select(
+				t("plan.ready", "Plan ready — {count} steps. What next?", { count: todoItems.length }),
+				[execute, edit, refine, stay],
+			);
 
-			if (choice === "Edit the plan first") {
-				const edited = await ctx.ui.editor("Edit the plan steps (numbered list):", formatPlanDocument(todoItems));
+			if (choice === edit) {
+				const edited = await ctx.ui.editor(
+					t("plan.editSteps", "Edit the plan steps (numbered list):"),
+					formatPlanDocument(todoItems),
+				);
 				if (edited !== undefined) {
 					const parsed = parseEditedPlan(edited, todoItems);
 					if (parsed.length > 0) {
 						todoItems = parsed;
 						persistState();
 					} else {
-						ctx.ui.notify("No numbered steps found in the edited plan — keeping the original.", "warning");
+						ctx.ui.notify(
+							t("plan.noSteps", "No numbered steps found in the edited plan — keeping the original."),
+							"warning",
+						);
 					}
 				}
 				// Re-prompt so the user can execute or edit again.
@@ -312,8 +327,8 @@ After completing a step, include a [DONE:n] tag in your response.`,
 				return;
 			}
 
-			if (choice === "Refine the plan with feedback") {
-				const refinement = await ctx.ui.editor("What should change in the plan?", "");
+			if (choice === refine) {
+				const refinement = await ctx.ui.editor(t("plan.feedback", "What should change in the plan?"), "");
 				if (refinement?.trim()) {
 					const todoListText = todoItems.map((t, i) => `${i + 1}. ☐ ${t.text}`).join("\n");
 					pi.sendMessage(
@@ -329,7 +344,7 @@ After completing a step, include a [DONE:n] tag in your response.`,
 				return;
 			}
 
-			if (choice?.startsWith("Execute")) {
+			if (choice === execute) {
 				const firstTodoItem = todoItems[0];
 				if (!firstTodoItem) return;
 

@@ -106,6 +106,19 @@
     "theme": {
       "type": "string"
     },
+    "locale": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "ru"
+        },
+        {
+          "type": "string",
+          "const": "en"
+        }
+      ],
+      "description": "Global interface language. Restart the CLI to apply a change."
+    },
     "compaction": {
       "type": "object",
       "properties": {

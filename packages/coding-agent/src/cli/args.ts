@@ -7,6 +7,7 @@ import chalk from "chalk";
 import { APP_NAME, CONFIG_DIR_NAME, ENV_AGENT_DIR, ENV_SESSION_DIR } from "../config.ts";
 import type { ExtensionFlag } from "../core/extensions/types.ts";
 import { getToolListError, type TuiMode } from "../core/settings-manager.ts";
+import { t } from "../i18n/ui.ts";
 
 export type Mode = "text" | "json" | "rpc";
 
@@ -323,7 +324,7 @@ export function parseArgs(args: string[]): Args {
 export function printHelp(extensionFlags?: ExtensionFlag[]): void {
 	const extensionFlagsText =
 		extensionFlags && extensionFlags.length > 0
-			? `\n${chalk.bold("Extension CLI Flags:")}\n${extensionFlags
+			? `\n${chalk.bold(t("cli.help.extensionFlags", "Extension CLI Flags:"))}\n${extensionFlags
 					.map((flag) => {
 						const value = flag.type === "string" ? " <value>" : "";
 						const description = flag.description ?? `Registered by ${flag.extensionPath}`;
@@ -331,142 +332,142 @@ export function printHelp(extensionFlags?: ExtensionFlag[]): void {
 					})
 					.join("\n")}\n`
 			: "";
-	console.log(`${chalk.bold(APP_NAME)} - AI coding assistant with read, bash, edit, write tools
+	console.log(`${chalk.bold(APP_NAME)} - ${t("cli.help.summary", "AI coding assistant with read, bash, edit, write tools")}
 
-${chalk.bold("Usage:")}
+${chalk.bold(t("cli.help.usage", "Usage:"))}
   ${APP_NAME} [options] [--] [@files...] [messages...]
 
-${chalk.bold("Commands:")}
-  ${APP_NAME} install <source> [-l]     Install extension source and add to settings
-  ${APP_NAME} remove <source> [-l]      Remove extension source from settings
-  ${APP_NAME} uninstall <source> [-l]   Alias for remove
-  ${APP_NAME} update [source|self|${APP_NAME}]   Update ${APP_NAME}, extensions, or model catalogs
-  ${APP_NAME} list                      List installed extensions from settings
-  ${APP_NAME} config [-l]               Open TUI to enable/disable package resources (Tab switches scope)
-  ${APP_NAME} auth <command>            Log in or out, print credentials, or check provider readiness
-  ${APP_NAME} mcp <command>             Manage MCP servers
-  ${APP_NAME} <command> --help          Show help for install/remove/uninstall/update/list/config/auth/mcp
+${chalk.bold(t("cli.help.commands", "Commands:"))}
+  ${APP_NAME} install <source> [-l]     ${t("cli.help.install", "Install extension source and add to settings")}
+  ${APP_NAME} remove <source> [-l]      ${t("cli.help.remove", "Remove extension source from settings")}
+  ${APP_NAME} uninstall <source> [-l]   ${t("cli.help.uninstall", "Alias for remove")}
+  ${APP_NAME} update [source|self|${APP_NAME}]   ${t("cli.help.update", "Update {app}, extensions, or model catalogs", { app: APP_NAME })}
+  ${APP_NAME} list                      ${t("cli.help.list", "List installed extensions from settings")}
+  ${APP_NAME} config [-l]               ${t("cli.help.config", "Open TUI to enable/disable package resources (Tab switches scope)")}
+  ${APP_NAME} auth <command>            ${t("cli.help.auth", "Log in or out, print credentials, or check provider readiness")}
+  ${APP_NAME} mcp <command>             ${t("cli.help.mcp", "Manage MCP servers")}
+  ${APP_NAME} <command> --help          ${t("cli.help.commandHelp", "Show help for install/remove/uninstall/update/list/config/auth/mcp")}
 
-${chalk.bold("Options:")}
-  --provider <name>              Provider to search for --model (requires --model)
-  --model <pattern>              Model pattern or ID (supports "provider/id" and optional ":<thinking>")
-  --api-key <key>                API key (defaults to env vars)
-  --system-prompt <text>         System prompt (default: coding assistant prompt)
-  --append-system-prompt <text>  Append text or file contents to the system prompt (can be used multiple times)
-  --mode <mode>                  Output mode: text (default), json, or rpc
-  --print, -p                    Non-interactive mode: process prompt and exit
-  --continue, -c                 Continue the most recent session for the current directory
-  --resume, -r                   Pick a session to resume
-  --session <path|id>            Open a session by file path or full/partial ID
-  --session-id <id>              Use the current directory's existing session with the ID, creating it otherwise
-  --fork <path|id>               Fork a session by file path or full/partial ID into the current directory
-  --session-dir <dir>            Directory for session storage and lookup (overrides ${ENV_SESSION_DIR} and the sessionDir setting)
-  --agent-dir <dir>              Config directory for settings, auth, and resources (overrides ${ENV_AGENT_DIR})
-  --no-session                   Don't save session (ephemeral)
-  --name, -n <name>              Set session display name
-  --models <patterns>            Comma-separated model patterns for Ctrl+P cycling
-                                 Supports globs (anthropic/*, *sonnet*) and fuzzy matching
-  --no-tools, -nt                Disable all tools by default (built-in and extension)
-  --no-builtin-tools, -nbt       Disable built-in tools by default but keep extension/custom tools enabled
-  --tools, -t <tools>            Comma-separated allowlist of tool names or patterns (*) to enable
-                                 Keeps MCP tools unless an entry starts with mcp__
-                                 Only +name/-name entries add to or remove from the defaults
-  --exclude-tools, -xt <tools>   Comma-separated denylist of tool names or patterns (*) to disable
-                                 Applies to all tools, MCP tools included
-  --thinking <level>             Set thinking level: off, minimal, low, medium, high, xhigh, max
-  --extension, -e <path>         Load an extension file or builtin:<name> (can be used multiple times)
-  --no-extensions, -ne           Disable extension discovery and built-in extensions (explicit -e paths still work)
-  --no-mcp                       Disable built-in MCP support: no servers connect and no MCP tools
-  --skill <path>                 Load a skill file or directory (can be used multiple times)
-  --no-skills, -ns               Disable skills discovery and loading
-  --prompt-template <path>       Load a prompt template file or directory (can be used multiple times)
-  --no-prompt-templates, -np     Disable prompt template discovery and loading
-  --theme <path>                 Load a theme file or directory (can be used multiple times)
-  --use-theme <name[/name]>      Set the initial interactive theme for this run
-  --no-themes                    Disable theme discovery and loading
-  --no-context-files, -nc        Disable AGENTS.md and CLAUDE.md discovery and loading
-  --export <file> [output]       Export session file to HTML and exit
-  --list-models [search]         List available models (with optional fuzzy search)
-  --verbose                      Force verbose startup (overrides quietStartup setting)
-  --tui-mode <mode>              TUI mode: fullscreen (default) or regular
-  --approve, -a                  Trust project-local files for this run
-  --no-approve, -na              Ignore project-local files for this run
-  --offline                      Disable startup network operations (same as PION_OFFLINE=1)
-  --                             End option parsing; treat remaining arguments as messages/files
-  --help, -h                     Show this help
-  --version, -v                  Show version number
+${chalk.bold(t("cli.help.options", "Options:"))}
+  --provider <name>              ${t("cli.help.provider", "Provider to search for --model (requires --model)")}
+  --model <pattern>              ${t("cli.help.model", 'Model pattern or ID (supports "provider/id" and optional ":<thinking>")')}
+  --api-key <key>                ${t("cli.help.apiKey", "API key (defaults to env vars)")}
+  --system-prompt <text>         ${t("cli.help.prompt", "System prompt (default: coding assistant prompt)")}
+  --append-system-prompt <text>  ${t("cli.help.appendPrompt", "Append text or file contents to the system prompt (can be used multiple times)")}
+  --mode <mode>                  ${t("cli.help.mode", "Output mode: text (default), json, or rpc")}
+  --print, -p                    ${t("cli.help.print", "Non-interactive mode: process prompt and exit")}
+  --continue, -c                 ${t("cli.help.continue", "Continue the most recent session for the current directory")}
+  --resume, -r                   ${t("cli.help.resume", "Pick a session to resume")}
+  --session <path|id>            ${t("cli.help.session", "Open a session by file path or full/partial ID")}
+  --session-id <id>              ${t("cli.help.sessionId", "Use the current directory's existing session with the ID, creating it otherwise")}
+  --fork <path|id>               ${t("cli.help.fork", "Fork a session by file path or full/partial ID into the current directory")}
+  --session-dir <dir>            ${t("cli.help.sessionDir", "Directory for session storage and lookup (overrides {env} and the sessionDir setting)", { env: ENV_SESSION_DIR })}
+  --agent-dir <dir>              ${t("cli.help.agentDir", "Config directory for settings, auth, and resources (overrides {env})", { env: ENV_AGENT_DIR })}
+  --no-session                   ${t("cli.help.noSession", "Don't save session (ephemeral)")}
+  --name, -n <name>              ${t("cli.help.name", "Set session display name")}
+  --models <patterns>            ${t("cli.help.models", "Comma-separated model patterns for Ctrl+P cycling")}
+                                 ${t("cli.help.modelPatterns", "Supports globs (anthropic/*, *sonnet*) and fuzzy matching")}
+  --no-tools, -nt                ${t("cli.help.noTools", "Disable all tools by default (built-in and extension)")}
+  --no-builtin-tools, -nbt       ${t("cli.help.noBuiltin", "Disable built-in tools by default but keep extension/custom tools enabled")}
+  --tools, -t <tools>            ${t("cli.help.toolsAllowed", "Comma-separated allowlist of tool names or patterns (*) to enable")}
+                                 ${t("cli.help.toolsMcp", "Keeps MCP tools unless an entry starts with mcp__")}
+                                 ${t("cli.help.toolsDelta", "Only +name/-name entries add to or remove from the defaults")}
+  --exclude-tools, -xt <tools>   ${t("cli.help.exclude", "Comma-separated denylist of tool names or patterns (*) to disable")}
+                                 ${t("cli.help.excludeMcp", "Applies to all tools, MCP tools included")}
+  --thinking <level>             ${t("cli.help.thinking", "Set thinking level: off, minimal, low, medium, high, xhigh, max")}
+  --extension, -e <path>         ${t("cli.help.extensions", "Load an extension file or builtin:<name> (can be used multiple times)")}
+  --no-extensions, -ne           ${t("cli.help.noExtensions", "Disable extension discovery and built-in extensions (explicit -e paths still work)")}
+  --no-mcp                       ${t("cli.help.noMcp", "Disable built-in MCP support: no servers connect and no MCP tools")}
+  --skill <path>                 ${t("cli.help.skill", "Load a skill file or directory (can be used multiple times)")}
+  --no-skills, -ns               ${t("cli.help.noSkills", "Disable skills discovery and loading")}
+  --prompt-template <path>       ${t("cli.help.promptTemplate", "Load a prompt template file or directory (can be used multiple times)")}
+  --no-prompt-templates, -np     ${t("cli.help.noTemplates", "Disable prompt template discovery and loading")}
+  --theme <path>                 ${t("cli.help.theme", "Load a theme file or directory (can be used multiple times)")}
+  --use-theme <name[/name]>      ${t("cli.help.useTheme", "Set the initial interactive theme for this run")}
+  --no-themes                    ${t("cli.help.noThemes", "Disable theme discovery and loading")}
+  --no-context-files, -nc        ${t("cli.help.noContext", "Disable AGENTS.md and CLAUDE.md discovery and loading")}
+  --export <file> [output]       ${t("cli.help.export", "Export session file to HTML and exit")}
+  --list-models [search]         ${t("cli.help.listModels", "List available models (with optional fuzzy search)")}
+  --verbose                      ${t("cli.help.verbose", "Force verbose startup (overrides quietStartup setting)")}
+  --tui-mode <mode>              ${t("cli.help.tuiMode", "TUI mode: fullscreen (default) or regular")}
+  --approve, -a                  ${t("cli.help.approve", "Trust project-local files for this run")}
+  --no-approve, -na              ${t("cli.help.noApprove", "Ignore project-local files for this run")}
+  --offline                      ${t("cli.help.offline", "Disable startup network operations (same as PION_OFFLINE=1)")}
+  --                             ${t("cli.help.endOptions", "End option parsing; treat remaining arguments as messages/files")}
+  --help, -h                     ${t("cli.help.help", "Show this help")}
+  --version, -v                  ${t("cli.help.version", "Show version number")}
 
-Extensions can register additional flags (e.g., --plan from plan-mode extension).${extensionFlagsText}
+${t("cli.help.moreFlags", "Extensions can register additional flags (e.g., --plan from plan-mode extension).")}${extensionFlagsText}
 
-${chalk.bold("Examples:")}
-  # Print a provider API key for an external client
+${chalk.bold(t("cli.help.examples", "Examples:"))}
+  # ${t("cli.help.exApi", "Print a provider API key for an external client")}
   ${APP_NAME} auth print-api-key --provider openai
 
-  # Print an OAuth bearer token for an external client (refreshes if expired)
+  # ${t("cli.help.exBearer", "Print an OAuth bearer token for an external client (refreshes if expired)")}
   ${APP_NAME} auth print-bearer-token --provider openai-codex
 
-  # Interactive mode
+  # ${t("cli.help.exInteractive", "Interactive mode")}
   ${APP_NAME}
 
-  # Interactive mode with initial prompt
+  # ${t("cli.help.exPrompt", "Interactive mode with initial prompt")}
   ${APP_NAME} "List all .ts files in src/"
 
-  # Include files in initial message
+  # ${t("cli.help.exFiles", "Include files in initial message")}
   ${APP_NAME} @prompt.md @image.png "What color is the sky?"
 
-  # Non-interactive mode (process and exit)
+  # ${t("cli.help.exBatch", "Non-interactive mode (process and exit)")}
   ${APP_NAME} -p "List all .ts files in src/"
 
-  # Prompt beginning with a dash
+  # ${t("cli.help.exDash", "Prompt beginning with a dash")}
   ${APP_NAME} -p -- "- Summarize these points"
 
-  # Multiple messages (interactive)
+  # ${t("cli.help.exMultiple", "Multiple messages (interactive)")}
   ${APP_NAME} "Read package.json" "What dependencies do we have?"
 
-  # Continue previous session
+  # ${t("cli.help.exContinue", "Continue previous session")}
   ${APP_NAME} --continue "What did we discuss?"
 
-  # Start a named session
+  # ${t("cli.help.exNamed", "Start a named session")}
   ${APP_NAME} --name "Refactor auth module"
 
-  # Use different model
+  # ${t("cli.help.exModel", "Use different model")}
   ${APP_NAME} --provider openai --model gpt-4o-mini "Help me refactor this code"
 
-  # Use model with provider prefix (no --provider needed)
+  # ${t("cli.help.exPrefix", "Use model with provider prefix (no --provider needed)")}
   ${APP_NAME} --model openai/gpt-4o "Help me refactor this code"
 
-  # Use model with thinking level shorthand
+  # ${t("cli.help.exShorthand", "Use model with thinking level shorthand")}
   ${APP_NAME} --model sonnet:high "Solve this complex problem"
 
-  # Limit model cycling to specific models
+  # ${t("cli.help.exCycling", "Limit model cycling to specific models")}
   ${APP_NAME} --models claude-sonnet,claude-haiku,gpt-4o
 
-  # Limit to a specific provider with glob pattern
+  # ${t("cli.help.exGlob", "Limit to a specific provider with glob pattern")}
   ${APP_NAME} --models "github-copilot/*"
 
-  # Cycle models with fixed thinking levels
+  # ${t("cli.help.exFixed", "Cycle models with fixed thinking levels")}
   ${APP_NAME} --models sonnet:high,haiku:low
 
-  # Start with a specific thinking level
+  # ${t("cli.help.exThinking", "Start with a specific thinking level")}
   ${APP_NAME} --thinking high "Solve this complex problem"
 
-  # Read-only mode (no file modifications possible)
+  # ${t("cli.help.exRead", "Read-only mode (no file modifications possible)")}
   ${APP_NAME} --tools read,grep,find,ls -p "Review the code in src/"
 
-  # Add codemode to the default tools
+  # ${t("cli.help.exCodemode", "Add codemode to the default tools")}
   ${APP_NAME} --tools +codemode
 
-  # Codemode with only the tools of one MCP server
+  # ${t("cli.help.exMcp", "Codemode with only the tools of one MCP server")}
   ${APP_NAME} --tools read,bash,codemode,'mcp__radius__*'
 
-  # Disable one tool while keeping the rest available
+  # ${t("cli.help.exExclude", "Disable one tool while keeping the rest available")}
   ${APP_NAME} --exclude-tools ask_question
 
-  # Export a session file to HTML
+  # ${t("cli.help.exExport", "Export a session file to HTML")}
   ${APP_NAME} --export ~/${CONFIG_DIR_NAME}/agent/sessions/--path--/session.jsonl
   ${APP_NAME} --export session.jsonl output.html
 
-${chalk.bold("Environment Variables:")}
+${chalk.bold(t("cli.help.environment", "Environment Variables:"))}
   ANTHROPIC_AUTH_TOKEN             - Anthropic bearer auth token
   ANTHROPIC_API_KEY                - Anthropic Claude API key
   ANTHROPIC_OAUTH_TOKEN            - Anthropic OAuth token (alternative to API key)
@@ -520,14 +521,14 @@ ${chalk.bold("Environment Variables:")}
   PION_TELEMETRY                   - Override provider attribution when set to 1/true/yes or 0/false/no
   PION_SHARE_VIEWER_URL            - Base URL for /share command (default: https://pi.dev/session/)
 
-${chalk.bold("Built-in Tool Names:")}
-  read       - Read file contents
-  bash       - Execute bash commands
-  powershell - Execute PowerShell commands on Windows
-  edit       - Edit files with find/replace
-  write      - Write files (creates/overwrites)
-  grep       - Search file contents (read-only, off by default)
-  find       - Find files by glob pattern (read-only, off by default)
-  ls         - List directory contents (read-only, off by default)
+${chalk.bold(t("cli.help.tools", "Built-in Tool Names:"))}
+  read       - ${t("cli.help.toolRead", "Read file contents")}
+  bash       - ${t("cli.help.toolBash", "Execute bash commands")}
+  powershell - ${t("cli.help.toolPwsh", "Execute PowerShell commands on Windows")}
+  edit       - ${t("cli.help.toolEdit", "Edit files with find/replace")}
+  write      - ${t("cli.help.toolWrite", "Write files (creates/overwrites)")}
+  grep       - ${t("cli.help.toolGrep", "Search file contents (read-only, off by default)")}
+  find       - ${t("cli.help.toolFind", "Find files by glob pattern (read-only, off by default)")}
+  ls         - ${t("cli.help.toolLs", "List directory contents (read-only, off by default)")}
 `);
 }

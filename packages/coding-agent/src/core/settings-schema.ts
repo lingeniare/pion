@@ -271,6 +271,11 @@ export const SettingsSchema = Type.Object(
 			}),
 		),
 		theme: Type.Optional(Type.String()),
+		locale: Type.Optional(
+			Type.Union([Type.Literal("ru"), Type.Literal("en")], {
+				description: "Global interface language. Restart the CLI to apply a change.",
+			}),
+		),
 		compaction: Type.Optional(CompactionSettingsSchema),
 		branchSummary: Type.Optional(BranchSummarySettingsSchema),
 		retry: Type.Optional(RetrySettingsSchema),

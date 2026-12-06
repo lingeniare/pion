@@ -4,6 +4,8 @@ This reference lists user-configurable settings, their types, defaults, and purp
 
 Add `"$schema": "https://pi.dev/schemas/settings.schema.json"` to `settings.json` for editor validation and completion.
 
+Set `"locale": "en"` in global `settings.json` to use English. The default is `"ru"`. You can also change the language in `/settings`. Restart pion to apply it. The standalone installers use Russian by default. Set `PION_LOCALE=en` in the installer environment for English.
+
 ## Model and thinking
 
 <a id="model-cycling"></a>

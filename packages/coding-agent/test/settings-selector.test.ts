@@ -1,6 +1,8 @@
 import { setKeybindings } from "@earendil-works/pi-tui";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { KeybindingsManager } from "../src/core/keybindings.ts";
+import { SettingsManager } from "../src/core/settings-manager.ts";
+import { setUiLocale } from "../src/i18n/ui.ts";
 import {
 	type SettingsCallbacks,
 	type SettingsConfig,
@@ -19,8 +21,29 @@ describe("SettingsSelectorComponent", () => {
 	});
 
 	afterEach(() => {
+		setUiLocale("en");
 		harness?.cleanup();
 		harness = undefined;
+	});
+
+	it("saves the language choice while keeping the current menu in Russian", () => {
+		setUiLocale("ru");
+		const settings = SettingsManager.inMemory();
+		const config = {
+			language: { value: settings.getLocale(), onChange: (locale: "ru" | "en") => settings.setLocale(locale) },
+			defaultModel: "not set",
+			availableDefaultModels: [],
+			modelThinkingLevels: {},
+			availableThemes: [],
+		} as unknown as SettingsConfig;
+		const list = new SettingsSelectorComponent(config, {} as SettingsCallbacks).getSettingsList();
+		list.selectItem("locale");
+		expect(stripAnsi(list.render(48).join("\n"))).toContain("Язык интерфейса");
+		list.handleInput("\r");
+		expect(settings.getLocale()).toBe("en");
+		const output = stripAnsi(list.render(48).join("\n"));
+		expect(output).toContain("Язык интерфейса");
+		expect(output).toContain("English");
 	});
 
 	it("cycles through fullscreen settings", () => {
