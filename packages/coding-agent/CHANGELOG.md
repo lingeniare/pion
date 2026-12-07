@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### New Features
+
+- **[Russian UI](docs/settings.md):** the interface is localized into Russian, with a global language switch in `/settings`; Russian is the default.
+- **Plan mode:** `/plan` (or `--plan` at startup) switches to read-only exploration, produces a numbered plan, and can execute it with step progress tracked in a widget.
+- **Permissions:** the `permissions` setting defines `allow`/`ask`/`deny` rules for tool calls; `/permissions` shows the active configuration and `/permissions-reset` clears session decisions.
+- **Time machine:** the full worktree is snapshotted before every prompt, and `/rewind` restores code and conversation together at a selected checkpoint.
+
 ### Fixed
 
 - Fixed installs and updates failing on npm 12 with `EALLOWREMOTE`: npm 12 disables tarball-URL and git dependencies by default (`allow-remote`/`allow-git` default `none`), while release lockfiles and package specs resolve internal packages to GitHub release tarballs. The installers, `pion update`, the npm self-update command and extension installs now pass `--allow-remote=all` (plus `--allow-git=all` for extension installs); npm 10/11 treats the flags as inert config
