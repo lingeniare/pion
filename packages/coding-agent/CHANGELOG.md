@@ -1,5 +1,7 @@
 # Changelog
 
+## [Unreleased]
+
 ## [1.8.1] - 2026-12-07
 
 ### New Features
