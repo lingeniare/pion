@@ -693,6 +693,10 @@ describe("default model selection", () => {
 		expect(defaultModelPerProvider["ant-ling"]).toBe("Ling-3.1-flash");
 	});
 
+	test("vega default tracks the preferred free model", () => {
+		expect(defaultModelPerProvider.vega).toBe("openrouter/free");
+	});
+
 	test("built-in chat providers have defaults in their generated catalogs", () => {
 		for (const provider of getBuiltinProviders()) {
 			const chatModels = getBuiltinModels(provider);

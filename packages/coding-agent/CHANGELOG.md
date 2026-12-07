@@ -13,6 +13,7 @@
 
 - Fixed installs and updates failing on npm 12 with `EALLOWREMOTE`: npm 12 disables tarball-URL and git dependencies by default (`allow-remote`/`allow-git` default `none`), while release lockfiles and package specs resolve internal packages to GitHub release tarballs. The installers, `pion update`, the npm self-update command and extension installs now pass `--allow-remote=all` (plus `--allow-git=all` for extension installs); npm 10/11 treats the flags as inert config
 - Fixed first login to VEGA waiting for its model catalog before selecting `openrouter/free` when available or opening the model picker.
+- Fixed startup with only VEGA credentials selecting the first catalog model instead of `openrouter/free`; when that model is unavailable, startup still falls back to the catalog order.
 
 ### Added
 
