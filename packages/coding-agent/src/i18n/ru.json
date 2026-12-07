@@ -277,7 +277,7 @@
 	},
 	"modelPicker.refreshCatalogsFailed": {
 		"en": "Could not refresh {count} model catalogs ({providers}); showing cached models.",
-		"ru": "Не удалось обновить каталоги моделей ({providers}). Показаны сохранённые модели."
+		"ru": "Не удалось обновить каталоги моделей: {count} ({providers}). Показаны сохранённые модели."
 	},
 	"modelPicker.refreshed": {
 		"en": "Model catalogs refreshed.",
