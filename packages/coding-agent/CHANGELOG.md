@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Prefer VEGA for new sessions and offer direct VEGA sign-in as the first option in `/login`.
+- Translate first-run installer messages, authentication screens, model selection, and response error labels into Russian.
+- Show the VEGA wallet balance in the footer using the active API key.
+
 ## [1.8.1] - 2026-12-07
 
 ### New Features

@@ -1,70 +1,64 @@
 /**
- * The VEGA balance status: shows the credits reported by `GET /key` in the footer
+ * The VEGA balance status: shows the API key's wallet balance in the footer
  * while a VEGA model is selected. Refreshes on session start, model switch, and
  * after each agent turn, so the number tracks spending during a session.
  */
 
 import type { ExtensionContext, ExtensionFactory } from "../../core/extensions/types.ts";
 
-const VEGA_KEY_URL = "https://api.vega.chat/api/v1/key";
+const VEGA_API_URL = "https://api.vega.chat/api/v1";
 const VEGA_STATUS_KEY = "vega";
 const VEGA_REQUEST_TIMEOUT_MS = 5_000;
 const VEGA_MIN_REFRESH_INTERVAL_MS = 10_000;
 
-interface VegaKeyData {
-	limit_remaining?: unknown;
-	usage?: unknown;
-	is_free_tier?: unknown;
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+	return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 }
 
-/** Format the credits from `GET /key`: remaining balance, or cumulative spend for keys without a limit. */
-function vegaBalanceText(data: VegaKeyData): string | undefined {
-	const remaining = data.limit_remaining;
-	if (typeof remaining === "number" && Number.isFinite(remaining)) {
-		return `vega $${remaining.toFixed(2)}`;
+async function fetchVegaBalance(apiKey: string, signal: AbortSignal): Promise<string | undefined> {
+	const request = { headers: { accept: "application/json", authorization: `Bearer ${apiKey}` }, signal };
+	const account = await fetch(`${VEGA_API_URL}/account`, request);
+	if (account.status === 401 || account.status === 403) return undefined;
+	if (account.ok) {
+		const balance = asRecord(await account.json())?.balance;
+		const dollars = typeof balance === "string" && balance.trim() ? Number(balance) : balance;
+		if (typeof dollars === "number" && Number.isFinite(dollars)) return `vega $${dollars.toFixed(2)}`;
 	}
-	const usage = data.usage;
-	if (typeof usage === "number" && Number.isFinite(usage)) {
-		return `vega -$${usage.toFixed(2)}`;
-	}
-	return undefined;
-}
-
-async function fetchVegaBalance(apiKey: string, signal: AbortSignal | undefined): Promise<string | undefined> {
-	try {
-		const timeout = AbortSignal.timeout(VEGA_REQUEST_TIMEOUT_MS);
-		const response = await fetch(VEGA_KEY_URL, {
-			headers: { accept: "application/json", authorization: `Bearer ${apiKey}` },
-			signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-		});
-		if (!response.ok) return undefined;
-		const body = (await response.json()) as { data?: VegaKeyData } | undefined;
-		if (!body?.data || typeof body.data !== "object") return undefined;
-		return vegaBalanceText(body.data);
-	} catch {
-		return undefined;
-	}
+	const credits = await fetch(`${VEGA_API_URL}/credits`, request);
+	if (!credits.ok) return undefined;
+	const data = asRecord(asRecord(await credits.json())?.data);
+	const total = data?.total_credits;
+	const used = data?.total_usage;
+	if (typeof total !== "number" || typeof used !== "number") return undefined;
+	const remaining = total - used;
+	return Number.isFinite(remaining) ? `vega $${remaining.toFixed(2)}` : undefined;
 }
 
 export function createVegaExtension(): ExtensionFactory {
 	return (pi) => {
 		let lastRefresh = 0;
+		let pending: AbortController | undefined;
 
 		const refresh = (ctx: ExtensionContext, force: boolean): void => {
 			if (!ctx.hasUI || ctx.model?.provider !== "vega") {
+				pending?.abort();
+				pending = undefined;
 				ctx.ui.setStatus(VEGA_STATUS_KEY, undefined);
 				return;
 			}
 			if (!force && Date.now() - lastRefresh < VEGA_MIN_REFRESH_INTERVAL_MS) return;
 			lastRefresh = Date.now();
-			const signal = ctx.signal;
+			pending?.abort();
+			pending = new AbortController();
+			const timeout = AbortSignal.timeout(VEGA_REQUEST_TIMEOUT_MS);
+			const signal = AbortSignal.any(ctx.signal ? [pending.signal, timeout, ctx.signal] : [pending.signal, timeout]);
 			void ctx.modelRegistry
 				.getApiKeyForProvider("vega")
 				.then((apiKey) => (apiKey ? fetchVegaBalance(apiKey, signal) : undefined))
+				.catch(() => undefined)
 				.then((text) => {
-					if (text !== undefined) ctx.ui.setStatus(VEGA_STATUS_KEY, text);
-				})
-				.catch(() => {});
+					if (!signal.aborted) ctx.ui.setStatus(VEGA_STATUS_KEY, text);
+				});
 		};
 
 		pi.on("session_start", (_event, ctx) => refresh(ctx, true));

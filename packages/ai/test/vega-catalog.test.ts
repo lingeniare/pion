@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RefreshModelsContext } from "../src/models.ts";
 import { vegaProvider } from "../src/providers/vega.ts";
 import type { ClassifierModel, ImageModel, Model } from "../src/types.ts";
+import { normalizeContext } from "../src/utils/transcript.ts";
 
 const base = {
 	context_length: 200_000,
@@ -76,6 +77,61 @@ function refreshContext(): RefreshModelsContext {
 afterEach(() => vi.restoreAllMocks());
 
 describe("vega catalog refresh", () => {
+	it("caps MiniMax M4's advertised output and exposes its mandatory reasoning levels", async () => {
+		vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+			Response.json({
+				data: String(input).includes("output_modalities=")
+					? []
+					: [
+							{
+								...base,
+								id: "minimax/minimax-m4",
+								top_provider: { context_length: 1_000_000, max_completion_tokens: 524_288 },
+								supported_parameters: ["tools"],
+							},
+						],
+			}),
+		);
+		const provider = vegaProvider();
+		await provider.refreshModels?.(refreshContext());
+		expect(provider.getModels()).toEqual([
+			expect.objectContaining({
+				maxTokens: 262_144,
+				contextWindow: 1_000_000,
+				reasoning: true,
+				thinkingLevelMap: expect.objectContaining({ off: null, medium: "medium" }),
+			}),
+		]);
+	});
+
+	it.each(["stream", "streamSimple"] as const)(
+		"caps old catalog entries and explicit limits through %s",
+		async (method) => {
+			const provider = vegaProvider();
+			const model: Model<"openai-completions"> = {
+				id: "minimax/MiniMax-M4",
+				name: "MiniMax M4",
+				provider: "vega",
+				api: "openai-completions",
+				baseUrl: "https://api.vega.chat/api/v1",
+				maxTokens: 524_288,
+				contextWindow: 1_000_000,
+				input: ["text"],
+				reasoning: true,
+				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+			};
+			const fetch = vi.fn<typeof globalThis.fetch>(
+				async () => new Response("data: [DONE]\n\n", { headers: { "content-type": "text/event-stream" } }),
+			);
+			const context = normalizeContext({ messages: [{ role: "user", content: "Hi", timestamp: 0 }] });
+			for (const maxTokens of [undefined, 500_000, 8_000]) {
+				await provider[method](model, context, { apiKey: "test", fetch, maxTokens }).result();
+			}
+			const payloads = fetch.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+			expect(payloads.map((payload) => payload.max_completion_tokens)).toEqual([262_144, 262_144, 8_000]);
+		},
+	);
+
 	it("builds chat, image, and classifier models from the three listings", async () => {
 		stubListings();
 		const provider = vegaProvider();

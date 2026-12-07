@@ -24,7 +24,7 @@ export const defaultModelPerProvider: Partial<Record<KnownProvider, string>> = {
 	azure: "gpt-6.2-sol",
 	"openai-codex": "gpt-6.2-sol",
 	radius: "balanced",
-	vega: "openrouter/free",
+	vega: "z-ai/glm-5.3-flash",
 	nvidia: "nvidia/nemotron-3.5-super-vl-120b-a12b",
 	deepseek: "deepseek-v4-pro",
 	google: "gemini-4-argon",
@@ -528,11 +528,19 @@ export interface InitialModelResult {
 	fallbackMessage: string | undefined;
 }
 
+/** Select a VEGA chat model from the models available to the active credential. */
+export function findDefaultVegaModel(models: readonly Model<Api>[]): Model<Api> | undefined {
+	return (
+		models.find((model) => model.provider === "vega" && model.id === defaultModelPerProvider.vega) ??
+		models.find((model) => model.provider === "vega")
+	);
+}
+
 /**
  * Find the initial model to use based on priority:
  * 1. First model from scoped models (if not continuing/resuming)
  * 2. Saved default from settings
- * 3. First available model with valid API key
+ * 3. Available VEGA model, then the normal provider fallbacks
  */
 export async function findInitialModel(options: {
 	scopedModels: ScopedModel[];
@@ -586,6 +594,11 @@ export async function findInitialModel(options: {
 	const availableModels = [...modelRuntime.getAvailableSnapshot()];
 
 	if (availableModels.length > 0) {
+		const vegaModel = findDefaultVegaModel(availableModels);
+		if (vegaModel) {
+			return { model: vegaModel, thinkingLevel: DEFAULT_THINKING_LEVEL, fallbackMessage: undefined };
+		}
+
 		// Try to find a default model from known providers
 		for (const provider of Object.keys(defaultModelPerProvider) as KnownProvider[]) {
 			const defaultId = defaultModelPerProvider[provider];

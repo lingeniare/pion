@@ -11,6 +11,7 @@ import {
 	type TUI,
 } from "@earendil-works/pi-tui";
 import { isPreferredProvider } from "../../../core/preferred-providers.ts";
+import { t } from "../../../i18n/ui.ts";
 import { theme } from "../theme/theme.ts";
 import { DynamicBorder } from "./dynamic-border.ts";
 import { getProviderBrandStyle, type ProviderBrandStyle, startBrandAnimation } from "./provider-brand.ts";
@@ -41,21 +42,24 @@ export function formatAuthSelectorProviderType(
 	authType: AuthSelectorProvider["authType"],
 	subscription?: boolean,
 ): string {
-	if (authType === "api_key") return "API key";
-	return subscription === false ? "account" : "subscription";
+	if (authType === "api_key") return t("auth.keyType", "API key");
+	return subscription === false ? t("auth.accountType", "account") : t("auth.subscriptionType", "subscription");
 }
 
 /** Themed suffix describing whether and how a login option is configured, for example " ✓ configured". */
 export function formatAuthSelectorProviderStatus(provider: AuthSelectorProvider): string {
 	const { status } = provider;
-	if (!status) return theme.fg("muted", " • not configured");
-	if (status.kind === "unresolved") return theme.fg("muted", " • ") + theme.fg("error", "stored key did not resolve");
+	if (!status) return theme.fg("muted", ` • ${t("auth.notConfigured", "not configured")}`);
+	if (status.kind === "unresolved")
+		return theme.fg("muted", " • ") + theme.fg("error", t("auth.keyUnresolved", "stored key did not resolve"));
 	if (status.type !== provider.authType) {
-		const label = `${formatAuthSelectorProviderType(status.type, provider.subscription)} configured`;
+		const label = t("auth.typeConfigured", "{type} configured", {
+			type: formatAuthSelectorProviderType(status.type, provider.subscription),
+		});
 		return theme.fg("muted", " • ") + theme.fg("warning", label);
 	}
 	if (!status.source || status.source === "OAuth" || status.source === "stored credential") {
-		return theme.fg("success", " ✓ configured");
+		return theme.fg("success", ` ✓ ${t("auth.configured", "configured")}`);
 	}
 	const source = /^[A-Z][A-Z0-9_]*(?:, [A-Z][A-Z0-9_]*)*$/.test(status.source)
 		? `env: ${status.source}`
@@ -116,7 +120,10 @@ export class OAuthSelectorComponent extends Container implements Focusable {
 		this.addChild(new Spacer(1));
 
 		// Add title
-		const title = mode === "login" ? "Select provider to configure:" : "Select provider to logout:";
+		const title =
+			mode === "login"
+				? t("auth.selectProvider", "Select provider to configure:")
+				: t("auth.selectLogoutProvider", "Select provider to logout:");
 		this.addChild(new TruncatedText(theme.fg("accent", theme.bold(title)), 1, 0));
 		this.addChild(new Spacer(1));
 
@@ -225,9 +232,9 @@ export class OAuthSelectorComponent extends Container implements Focusable {
 			const message =
 				this.allProviders.length === 0
 					? this.mode === "login"
-						? "No providers available"
-						: "No providers logged in. Use /login first."
-					: "No matching providers";
+						? t("auth.providersUnavailable", "No providers available")
+						: t("auth.noProvidersLoggedIn", "No providers logged in. Use /login first.")
+					: t("auth.noMatchingProviders", "No matching providers");
 			this.listContainer.addChild(new TruncatedText(theme.fg("muted", `  ${message}`), 1, 0));
 		}
 	}

@@ -32,6 +32,27 @@ installer_text() {
   fi
   case "$1" in
     # BEGIN GENERATED LOCALE
+    'resolving managed release') printf '%s' 'Поиск выпуска pion' ;;
+    'fetching managed package manifest') printf '%s' 'Загрузка манифеста пакетов' ;;
+    'fetching managed package lock') printf '%s' 'Загрузка списка версий зависимостей' ;;
+    'installing managed dependencies') printf '%s' 'Установка зависимостей' ;;
+    'verifying managed package') printf '%s' 'Проверка пакета pion' ;;
+    'activating managed package') printf '%s' 'Активация пакета pion' ;;
+    'removing npm-installed package') printf '%s' 'Удаление прежнего пакета npm' ;;
+    'managed install complete') printf '%s' 'Установка завершена' ;;
+    'resolving packages') printf '%s' 'Подбор пакетов' ;;
+    'fetching tarballs') printf '%s' 'Загрузка архивов' ;;
+    'checking tarballs') printf '%s' 'Проверка архивов' ;;
+    'fetching package metadata') printf '%s' 'Загрузка сведений о пакетах' ;;
+    'checking cached metadata') printf '%s' 'Проверка сохранённых сведений' ;;
+    'Start pion now?') printf '%s' 'Запустить pion сейчас?' ;;
+    'No terminal detected; continuing without confirmation.') printf '%s' 'Терминал недоступен. Установка продолжится без подтверждения.' ;;
+    'Please choose one of the listed keys.') printf '%s' 'Нажмите одну из указанных клавиш.' ;;
+    'Pion is already installed at:') printf '%s' 'pion уже установлен:' ;;
+    'Pion will install to') printf '%s' 'pion будет установлен по пути' ;;
+    ', then remove the npm package:') printf '%s' '. Затем будет удалён пакет npm:' ;;
+    'install complete') printf '%s' 'Установка завершена' ;;
+    'npm install complete') printf '%s' 'Установка через npm завершена' ;;
     'Pion Installer') printf '%s' 'Установщик pion' ;;
     'There are many agent harnesses but this one is yours') printf '%s' 'Инструментов для работы с агентами много. Этот — ваш.' ;;
     'There are many coding agents, but this one is mine.') printf '%s' 'Ассистентов для программирования много. Этот — мой.' ;;
@@ -194,7 +215,7 @@ prompt_start_pi() {
   fi
 
   exec 3<>/dev/tty
-  printf '\nStart pion now? [Y/n] ' >&3
+  printf '\n%s [Y/n] ' "$(installer_text 'Start pion now?')" >&3
   if ! IFS= read -r answer <&3; then
     answer=n
   fi
@@ -744,7 +765,7 @@ choose_pi_action() {
 
   if ! ( : <>/dev/tty ) 2>/dev/null; then
     print_pi_action_menu "$existing_pi_path"
-    printf 'No terminal detected; continuing without confirmation.\n'
+    printf '%s\n' "$(installer_text 'No terminal detected; continuing without confirmation.')"
     PI_INSTALL_ACTION=$(default_pi_action "$existing_pi_path")
     print_pi_action_selection "$PI_INSTALL_ACTION"
     return 0
@@ -777,7 +798,7 @@ choose_pi_action() {
         ;;
     esac
 
-    printf 'Please choose one of the listed keys.\n' >&3
+    printf '%s\n' "$(installer_text 'Please choose one of the listed keys.')" >&3
   done
 
   print_pi_action_selection "$PI_INSTALL_ACTION" >&3
@@ -804,7 +825,7 @@ print_pi_action_menu() {
   fi
 
   if [ -n "$existing_pi_path" ]; then
-    printf '%sPi is already installed at:%s\n\n' "$bold" "$reset"
+    printf '%s%s%s\n\n' "$bold" "$(installer_text 'Pion is already installed at:')" "$reset"
     printf '  %s\n\n' "$existing_pi_path"
   fi
 
@@ -874,10 +895,10 @@ read_tty_key() {
 
 print_pi_install_command() {
   if [ "$PI_LEGACY_NPM_MIGRATION" = 1 ]; then
-    printf 'Pion will install to %s/%s, then remove the npm package:\n  ' "$PI_MANAGED_BIN_DIR" "$PI_CMD"
+    printf '%s %s/%s%s\n  ' "$(installer_text 'Pion will install to')" "$PI_MANAGED_BIN_DIR" "$PI_CMD" "$(installer_text ', then remove the npm package:')"
     print_npm_uninstall_command
   elif pi_managed_install_enabled; then
-    printf 'Pion will install to %s/%s' "$PI_MANAGED_BIN_DIR" "$PI_CMD"
+    printf '%s %s/%s' "$(installer_text 'Pion will install to')" "$PI_MANAGED_BIN_DIR" "$PI_CMD"
   elif [ -n "${PI_NPM_INSTALL_PREFIX:-}" ]; then
     printf 'Using legacy self managed installation\n  npm install -g --ignore-scripts %s %s --prefix %s %s' "$PI_NPM_INSTALL_MIN_AGE_ARG" "$PI_NPM_ALLOW_REMOTE_ARG" "$PI_NPM_INSTALL_PREFIX" "$PI_PACKAGE_SPEC"
   else
@@ -1497,9 +1518,9 @@ install_pi_package_with_progress() {
 
   rm -f "$log_file"
   if terminal_supports_unicode; then
-    printf '  \033[32m✓\033[0m install complete\n'
+    printf '  \033[32m✓\033[0m %s\n' "$(installer_text 'install complete')"
   else
-    printf '  \033[32mok\033[0m install complete\n'
+    printf '  \033[32mok\033[0m %s\n' "$(installer_text 'install complete')"
   fi
 }
 
@@ -1726,7 +1747,13 @@ npm_install_progress_label() {
     esac
   done < "$log_file"
 
-  printf '%s' "$label"
+  # Translate the selected step once, regardless of the number of npm log lines.
+  case "$label" in
+    *' ('[0-9]*')')
+      printf '%s %s' "$(installer_text "${label% *}")" "${label##* }"
+      ;;
+    *) installer_text "$label" ;;
+  esac
 }
 
 draw_install_progress() {

@@ -145,7 +145,9 @@ VEGA (`api.vega.chat`) is an OpenRouter-compatible gateway: the same protocol, e
 
 Authenticate with `/login vega` (device flow) or `VEGA_API_KEY`. Pion lists the chat models the key may use plus its image and classifier models, refreshes the catalog like OpenRouter's, and sends OpenRouter-style usage and billing requests (`usage.include`), so the session footer shows the billed cost reported by VEGA instead of a catalog estimate.
 
-With a VEGA model selected, the footer shows the key's remaining credits from VEGA's `/key` endpoint. The same credential powers `web_search` and `web_fetch`, semantic `tool_search` ranking (`/embeddings`, optionally `/rerank`), and PDF text extraction in `read` (see [Environment variables](environment-variables.md)).
+Pion prefers VEGA when starting a session without a selected model. It uses GLM 5.3 Flash if the key's catalog includes it, or the first available VEGA chat model.
+
+With a VEGA model selected, the footer shows the associated wallet balance in USD from `/account`, with remaining account credits from `/credits` as a fallback. The same credential powers `web_search` and `web_fetch`, semantic `tool_search` ranking (`/embeddings`, optionally `/rerank`), and PDF text extraction in `read` (see [Environment variables](environment-variables.md)).
 
 ### Azure OpenAI
 

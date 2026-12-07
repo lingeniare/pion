@@ -11,6 +11,7 @@ import {
 	type TUI,
 } from "@earendil-works/pi-tui";
 import type { ModelRuntime } from "../../../core/model-runtime.ts";
+import { t } from "../../../i18n/ui.ts";
 import { refreshModelCatalogs } from "../model-catalog-refresh.ts";
 import { getDistinctModelName, getModelSelectorSearchText } from "../model-search.ts";
 import { theme } from "../theme/theme.ts";
@@ -65,7 +66,7 @@ export class ModelSelectorComponent extends Container implements Focusable {
 	private onSelectAsDefaultCallback?: (model: Model<any>) => void;
 	private onCancelCallback: () => void;
 	private errorMessage?: string;
-	private refreshStatusMessage = "Refreshing model catalogs…";
+	private refreshStatusMessage = t("session.refreshingModels", "Refreshing model catalogs…");
 	private refreshStatusSuccess = false;
 	private tui: TUI;
 	private scopedModels: ReadonlyArray<ScopedModelItem>;
@@ -111,7 +112,10 @@ export class ModelSelectorComponent extends Container implements Focusable {
 			this.scopeHintText = new Text(this.getScopeHintText(), 0, 0);
 			this.addChild(this.scopeHintText);
 		} else {
-			const hintText = "Only showing models from configured providers. Use /login to add providers.";
+			const hintText = t(
+				"modelPicker.configuredOnly",
+				"Only showing models from configured providers. Use /login to add providers.",
+			);
 			this.addChild(new Text(theme.fg("warning", hintText), 0, 0));
 		}
 		this.addChild(new Spacer(1));
@@ -143,7 +147,11 @@ export class ModelSelectorComponent extends Container implements Focusable {
 				new Text(
 					theme.fg(
 						"dim",
-						`  ${keyDisplayText("tui.select.confirm")} to select · ${keyDisplayText("app.models.save")} to set as default · ${keyDisplayText("tui.select.cancel")} to cancel`,
+						t("modelPicker.keys", "  {select} to select · {save} to set as default · {cancel} to cancel", {
+							select: keyDisplayText("tui.select.confirm"),
+							save: keyDisplayText("app.models.save"),
+							cancel: keyDisplayText("tui.select.cancel"),
+						}),
 					),
 					0,
 					0,
@@ -197,15 +205,23 @@ export class ModelSelectorComponent extends Container implements Focusable {
 			if (this.closed) return;
 			this.refreshStatusMessage = "";
 			if (result.aborted && timedOut) {
-				this.errorMessage = "Model refresh timed out; showing cached models.";
+				this.errorMessage = t("modelPicker.refreshTimeout", "Model refresh timed out; showing cached models.");
 			} else if (result.errors.size === 1) {
-				this.errorMessage = `Could not refresh ${result.errors.keys().next().value}; showing cached models.`;
+				this.errorMessage = t(
+					"modelPicker.refreshProviderFailed",
+					"Could not refresh {provider}; showing cached models.",
+					{ provider: [...result.errors.keys()][0] },
+				);
 			} else if (result.errors.size > 1) {
-				this.errorMessage = `Could not refresh ${result.errors.size} model catalogs (${[...result.errors.keys()].join(", ")}); showing cached models.`;
+				this.errorMessage = t(
+					"modelPicker.refreshCatalogsFailed",
+					"Could not refresh {count} model catalogs ({providers}); showing cached models.",
+					{ count: result.errors.size, providers: [...result.errors.keys()].join(", ") },
+				);
 			} else {
 				this.errorMessage = this.modelRuntime.getError();
 				if (!this.errorMessage) {
-					this.refreshStatusMessage = "Model catalogs refreshed.";
+					this.refreshStatusMessage = t("modelPicker.refreshed", "Model catalogs refreshed.");
 					this.refreshStatusSuccess = true;
 				}
 			}
@@ -218,8 +234,10 @@ export class ModelSelectorComponent extends Container implements Focusable {
 			if (this.closed) return;
 			this.refreshStatusMessage = "";
 			this.errorMessage = timedOut
-				? "Model refresh timed out; showing cached models."
-				: `Could not refresh model catalogs: ${error instanceof Error ? error.message : String(error)}`;
+				? t("modelPicker.refreshTimeout", "Model refresh timed out; showing cached models.")
+				: t("modelPicker.refreshFailed", "Could not refresh model catalogs: {error}", {
+						error: error instanceof Error ? error.message : String(error),
+					});
 			this.updateList();
 			this.tui.requestRender();
 		} finally {
@@ -329,7 +347,7 @@ export class ModelSelectorComponent extends Container implements Focusable {
 			const isSelected = i === this.selectedIndex;
 			const isCurrent = modelsAreEqual(this.currentModel, item.model);
 			const isDefault = this.isDefaultModel(item.model);
-			const defaultBadge = isDefault ? theme.fg("muted", " · default") : "";
+			const defaultBadge = isDefault ? theme.fg("muted", ` · ${t("modelPicker.default", "default")}`) : "";
 
 			const cursor = isSelected ? theme.fg("accent", "→ ") : "  ";
 			const currentMarker = isCurrent ? theme.fg("accent", "✓ ") : "  ";
@@ -356,11 +374,19 @@ export class ModelSelectorComponent extends Container implements Focusable {
 				this.listContainer.addChild(new Text(theme.fg("error", line), 0, 0));
 			}
 		} else if (this.filteredModels.length === 0) {
-			this.listContainer.addChild(new Text(theme.fg("muted", "  No matching models"), 0, 0));
+			this.listContainer.addChild(
+				new Text(theme.fg("muted", t("modelPicker.noMatches", "  No matching models")), 0, 0),
+			);
 		} else {
 			const selected = this.filteredModels[this.selectedIndex];
 			this.listContainer.addChild(new Spacer(1));
-			this.listContainer.addChild(new Text(theme.fg("muted", `  Model Name: ${selected.model.name}`), 0, 0));
+			this.listContainer.addChild(
+				new Text(
+					theme.fg("muted", t("modelPicker.modelName", "  Model Name: {name}", { name: selected.model.name })),
+					0,
+					0,
+				),
+			);
 		}
 		if (this.refreshStatusMessage) {
 			this.listContainer.addChild(new Spacer(1));

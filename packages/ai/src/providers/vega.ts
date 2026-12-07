@@ -5,7 +5,7 @@ import { typesafeSystemOneApi } from "../api/typesafe-system-one.lazy.ts";
 import { envApiKeyAuth, lazyOAuth } from "../auth/helpers.ts";
 import { loadVegaOAuth } from "../auth/oauth/load.ts";
 import { createProvider, type Provider, type RefreshModelsContext } from "../models.ts";
-import type { ClassifierModel, ImageModel, Model } from "../types.ts";
+import type { Api, ClassifierModel, ImageModel, Model, ProviderStreams, StreamOptions } from "../types.ts";
 import {
 	getOpenRouterThinkingLevelMap,
 	type OpenRouterModel,
@@ -15,6 +15,28 @@ import {
 
 const VEGA_BASE_URL = "https://api.vega.chat/api/v1";
 const VEGA_MODELS_TIMEOUT_MS = 15_000;
+const MINIMAX_M4_MAX_TOKENS = 262_144;
+
+function isMiniMaxM4(id: string): boolean {
+	return /^(?:~?minimax\/)?minimax-m4(?::|$)/i.test(id);
+}
+
+function withVegaOutputLimit<T extends StreamOptions>(model: Model<Api>, options: T | undefined): T | undefined {
+	if (!isMiniMaxM4(model.id)) return options;
+	// Cached catalogs and caller overrides can still carry the gateway's higher advertised limit.
+	const maxTokens = Math.min(options?.maxTokens ?? model.maxTokens, MINIMAX_M4_MAX_TOKENS);
+	return options?.maxTokens === maxTokens ? options : ({ ...options, maxTokens } as T);
+}
+
+function vegaCompletions(): ProviderStreams {
+	const streams = openAICompletionsApi();
+	return {
+		...streams,
+		stream: (model, context, options) => streams.stream(model, context, withVegaOutputLimit(model, options)),
+		streamSimple: (model, context, options) =>
+			streams.streamSimple(model, context, withVegaOutputLimit(model, options)),
+	};
+}
 
 /** VEGA is an OpenRouter-compatible gateway, so `/models` uses the OpenRouter shape. */
 type VegaModelListItem = OpenRouterModel & {
@@ -76,16 +98,23 @@ function isVegaAnthropicModel(model: VegaModelListItem): boolean {
 }
 
 function vegaSharedFields(model: VegaModelListItem) {
-	const thinkingLevelMap = getOpenRouterThinkingLevelMap(model.reasoning);
+	const isM4 = isMiniMaxM4(model.id);
+	// M4 always reasons. The gateway can omit the effort metadata, which otherwise leaves the backend's max effort in use.
+	const thinkingLevelMap = getOpenRouterThinkingLevelMap(
+		isM4
+			? { supported_efforts: ["low", "medium", "high", "xhigh", "max"], ...model.reasoning, mandatory: true }
+			: model.reasoning,
+	);
+	const maxTokens = model.top_provider?.max_completion_tokens || 4096;
 	return {
 		id: model.id,
 		name: model.name ?? model.id,
 		provider: "vega",
-		reasoning: model.supported_parameters?.includes("reasoning") ?? false,
+		reasoning: isM4 || (model.supported_parameters?.includes("reasoning") ?? false),
 		input: vegaModelInput(model.architecture),
 		cost: openRouterCost(model.pricing),
 		contextWindow: model.top_provider?.context_length || model.context_length || 4096,
-		maxTokens: model.top_provider?.max_completion_tokens || 4096,
+		maxTokens: isM4 ? Math.min(maxTokens, MINIMAX_M4_MAX_TOKENS) : maxTokens,
 		...(thinkingLevelMap ? { thinkingLevelMap } : {}),
 	};
 }
@@ -188,11 +217,11 @@ async function fetchVegaModels(context: RefreshModelsContext): Promise<readonly 
 	const baseUrl = (context.baseUrl ?? VEGA_BASE_URL).replace(/\/+$/, "");
 	const signal = AbortSignal.any([context.signal, AbortSignal.timeout(VEGA_MODELS_TIMEOUT_MS)]);
 
-	const listed = await fetchVegaModelList(baseUrl, key, signal, "");
-	const imageListed = await fetchVegaModelList(baseUrl, key, signal, "?output_modalities=image").catch(() => []);
-	const decisionListed = await fetchVegaModelList(baseUrl, key, signal, "?output_modalities=decisions").catch(
-		() => [],
-	);
+	const [listed, imageListed, decisionListed] = await Promise.all([
+		fetchVegaModelList(baseUrl, key, signal, ""),
+		fetchVegaModelList(baseUrl, key, signal, "?output_modalities=image").catch(() => []),
+		fetchVegaModelList(baseUrl, key, signal, "?output_modalities=decisions").catch(() => []),
+	]);
 
 	const images: ImageModel<"openrouter-images">[] = [];
 	for (const entry of imageListed) {
@@ -233,7 +262,7 @@ export function vegaProvider(): Provider<"anthropic-messages" | "openai-completi
 		fetchModels: fetchVegaModels,
 		api: {
 			"anthropic-messages": anthropicMessagesApi(),
-			"openai-completions": openAICompletionsApi(),
+			"openai-completions": vegaCompletions(),
 		},
 		images: { "openrouter-images": openrouterImagesApi() },
 		// VEGA serves TypeSafe's System One protocol at /api/v1/systemone like OpenRouter.

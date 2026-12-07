@@ -5,6 +5,7 @@ import { join } from "path";
 import { Readable } from "stream";
 import { pipeline } from "stream/promises";
 import { getBinDir, VERSION } from "../config.ts";
+import { t } from "../i18n/ui.ts";
 import { fetchWithRetry } from "./management-http.ts";
 import { getPionUserAgent } from "./pion-user-agent.ts";
 
@@ -348,7 +349,12 @@ export async function ensureTool(
 	if (!config) return undefined;
 
 	if (isOfflineModeEnabled()) {
-		onStatus?.({ type: "warning", message: `${config.name} not found. Offline mode enabled, skipping download.` });
+		onStatus?.({
+			type: "warning",
+			message: t("tools.offline", "{tool} not found. Offline mode enabled, skipping download.", {
+				tool: config.name,
+			}),
+		});
 		return undefined;
 	}
 
@@ -356,7 +362,13 @@ export async function ensureTool(
 	// Users must install via pkg.
 	if (platform() === "android") {
 		const pkgName = TERMUX_PACKAGES[tool] ?? tool;
-		onStatus?.({ type: "warning", message: `${config.name} not found. Install with: pkg install ${pkgName}` });
+		onStatus?.({
+			type: "warning",
+			message: t("tools.android", "{tool} not found. Install with: pkg install {package}", {
+				tool: config.name,
+				package: pkgName,
+			}),
+		});
 		return undefined;
 	}
 
@@ -364,17 +376,27 @@ export async function ensureTool(
 	if (!getReleaseTarget(platform(), arch())) {
 		onStatus?.({
 			type: "warning",
-			message: `${config.name} not found. Automatic download is not supported on ${platform()}/${arch()}. Install ${config.name} with your system package manager.`,
+			message: t(
+				"tools.unsupported",
+				"{tool} not found. Automatic download is not supported on {platform}/{arch}. Install {tool} with your system package manager.",
+				{ tool: config.name, platform: platform(), arch: arch() },
+			),
 		});
 		return undefined;
 	}
 
 	// Tool not found - download it
-	onStatus?.({ type: "info", message: `${config.name} not found. Downloading...` });
+	onStatus?.({
+		type: "info",
+		message: t("tools.downloading", "{tool} not found. Downloading...", { tool: config.name }),
+	});
 
 	try {
 		const path = await downloadTool(tool);
-		onStatus?.({ type: "info", message: `${config.name} installed to ${path}` });
+		onStatus?.({
+			type: "info",
+			message: t("tools.installed", "{tool} installed to {path}", { tool: config.name, path }),
+		});
 		return path;
 	} catch (e) {
 		// Include the error cause chain: fetch failures surface as a bare
@@ -391,7 +413,10 @@ export async function ensureTool(
 		}
 		onStatus?.({
 			type: "warning",
-			message: `Failed to download ${config.name}: ${messages.length > 0 ? messages.join(": ") : String(e)}`,
+			message: t("tools.failed", "Failed to download {tool}: {error}", {
+				tool: config.name,
+				error: messages.length > 0 ? messages.join(": ") : String(e),
+			}),
 		});
 		return undefined;
 	}

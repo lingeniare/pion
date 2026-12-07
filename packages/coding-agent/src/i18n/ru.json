@@ -1,4 +1,328 @@
 {
+	"footer.autoCompact": {
+		"en": " (auto)",
+		"ru": " (авто)"
+	},
+	"footer.noModel": {
+		"en": "no-model",
+		"ru": "нет модели"
+	},
+	"auth.loginHelp": {
+		"en": "Use /login to log into a provider via OAuth or API key. See:",
+		"ru": "Выполните /login, чтобы войти в VEGA через браузер или добавить API-ключ. Документация:"
+	},
+	"auth.noModels": {
+		"en": "No models available.",
+		"ru": "Нет доступных моделей."
+	},
+	"auth.noModelSelected": {
+		"en": "No model selected.",
+		"ru": "Модель не выбрана."
+	},
+	"auth.chooseModel": {
+		"en": "Then use /model to select a model.",
+		"ru": "Затем выберите модель командой /model."
+	},
+	"auth.modelKeyMissing": {
+		"en": "No API key found for the selected model.",
+		"ru": "Для выбранной модели не найден API-ключ."
+	},
+	"auth.providerKeyMissing": {
+		"en": "No API key found for {provider}.",
+		"ru": "Не найден API-ключ для {provider}."
+	},
+	"auth.signInVega": {
+		"en": "Sign in to VEGA API",
+		"ru": "Войти в API VEGA"
+	},
+	"auth.signInProvider": {
+		"en": "Sign in with {provider}",
+		"ru": "Войти через {provider}"
+	},
+	"auth.signInAccount": {
+		"en": "Sign in with an account",
+		"ru": "Войти в аккаунт другого провайдера"
+	},
+	"auth.signInKey": {
+		"en": "Sign in with an API key",
+		"ru": "Войти с API-ключом"
+	},
+	"auth.selectMethodFor": {
+		"en": "Select authentication method for {provider}:",
+		"ru": "Выберите способ входа для {provider}:"
+	},
+	"auth.selectMethod": {
+		"en": "Select authentication method:",
+		"ru": "Выберите способ входа:"
+	},
+	"auth.noAccountProviders": {
+		"en": "No account providers available.",
+		"ru": "Нет провайдеров, поддерживающих вход через браузер."
+	},
+	"auth.noKeyProviders": {
+		"en": "No API key providers available.",
+		"ru": "Нет провайдеров, поддерживающих вход с API-ключом."
+	},
+	"auth.noProviders": {
+		"en": "No login providers available.",
+		"ru": "Нет доступных провайдеров для входа."
+	},
+	"auth.noProviderModels": {
+		"en": "{action}, but no models are available for that provider. Use /model to select a model.",
+		"ru": "{action}. Нет доступных моделей у этого провайдера. Выберите модель командой /model."
+	},
+	"auth.waiting": {
+		"en": "Waiting for authentication...",
+		"ru": "Ожидание подтверждения входа…"
+	},
+	"auth.creatingVegaKey": {
+		"en": "Creating VEGA API key...",
+		"ru": "Создаётся API-ключ VEGA…"
+	},
+	"auth.loggedIn": {
+		"en": "Logged in to {provider}",
+		"ru": "Вход в {provider} выполнен"
+	},
+	"auth.savedKey": {
+		"en": "Saved API key for {provider}",
+		"ru": "API-ключ для {provider} сохранён"
+	},
+	"auth.credentialsSaved": {
+		"en": "Credentials saved to {path}",
+		"ru": "Данные для входа сохранены в {path}"
+	},
+	"auth.selectedModel": {
+		"en": "Selected {model}.",
+		"ru": "Выбрана модель {model}."
+	},
+	"auth.refreshingModels": {
+		"en": "Refreshing model catalog…",
+		"ru": "Обновляется каталог моделей…"
+	},
+	"auth.vegaRefreshTimeout": {
+		"en": "{action}, but its model catalog refresh timed out. Use /model to retry.",
+		"ru": "{action}. Истекло время ожидания каталога моделей. Выполните /model, чтобы повторить запрос."
+	},
+	"auth.vegaRefreshFailed": {
+		"en": "{action}, but its model catalog could not be refreshed: {error}. Use /model to retry.",
+		"ru": "{action}. Не удалось обновить каталог моделей ({error}). Выполните /model, чтобы повторить запрос."
+	},
+	"auth.saveKeyFailed": {
+		"en": "Failed to save API key for {provider}: {error}",
+		"ru": "Не удалось сохранить API-ключ для {provider} ({error})"
+	},
+	"auth.loginFailed": {
+		"en": "Failed to login to {provider}: {error}",
+		"ru": "Не удалось войти в {provider} ({error})"
+	},
+	"auth.loginTo": {
+		"en": "Login to {provider}",
+		"ru": "Вход в {provider}"
+	},
+	"auth.enterCode": {
+		"en": "Enter code: {code}",
+		"ru": "Введите код: {code}"
+	},
+	"auth.openAndCopy": {
+		"en": "to open browser and copy code",
+		"ru": "открыть браузер и скопировать код"
+	},
+	"auth.openBrowser": {
+		"en": "to open browser",
+		"ru": "открыть браузер"
+	},
+	"auth.copyCode": {
+		"en": "to copy code",
+		"ru": "скопировать код"
+	},
+	"auth.copyingCode": {
+		"en": "Copying code...",
+		"ru": "Копирование кода…"
+	},
+	"auth.copiedCode": {
+		"en": "Code copied to clipboard",
+		"ru": "Код скопирован"
+	},
+	"auth.copyCodeManually": {
+		"en": "Copy code manually",
+		"ru": "Скопируйте код вручную"
+	},
+	"auth.browserFailed": {
+		"en": "Could not open browser - use the link above",
+		"ru": "Не удалось открыть браузер. Перейдите по ссылке выше"
+	},
+	"auth.browserRequested": {
+		"en": "Browser open requested",
+		"ru": "Запрос на открытие браузера отправлен"
+	},
+	"auth.cancelHint": {
+		"en": "to cancel",
+		"ru": "отменить"
+	},
+	"auth.placeholderExample": {
+		"en": "e.g., {example}",
+		"ru": "Например, {example}"
+	},
+	"auth.submitHint": {
+		"en": "to submit",
+		"ru": "отправить"
+	},
+	"auth.closeHint": {
+		"en": "to close",
+		"ru": "закрыть"
+	},
+	"auth.copyUrl": {
+		"en": "to copy",
+		"ru": "скопировать ссылку"
+	},
+	"auth.openLink": {
+		"en": "{key}+click to open",
+		"ru": "{key}+щелчок — открыть"
+	},
+	"auth.copiedUrl": {
+		"en": "Copied URL to clipboard",
+		"ru": "Ссылка скопирована"
+	},
+	"auth.keyType": {
+		"en": "API key",
+		"ru": "API-ключ"
+	},
+	"auth.accountType": {
+		"en": "account",
+		"ru": "аккаунт"
+	},
+	"auth.subscriptionType": {
+		"en": "subscription",
+		"ru": "подписка"
+	},
+	"auth.notConfigured": {
+		"en": "not configured",
+		"ru": "вход не выполнен"
+	},
+	"auth.keyUnresolved": {
+		"en": "stored key did not resolve",
+		"ru": "сохранённый ключ недоступен"
+	},
+	"auth.typeConfigured": {
+		"en": "{type} configured",
+		"ru": "настроено ({type})"
+	},
+	"auth.configured": {
+		"en": "configured",
+		"ru": "настроено"
+	},
+	"auth.selectProvider": {
+		"en": "Select provider to configure:",
+		"ru": "Выберите провайдера для входа:"
+	},
+	"auth.selectLogoutProvider": {
+		"en": "Select provider to logout:",
+		"ru": "Выберите провайдера для выхода:"
+	},
+	"auth.providersUnavailable": {
+		"en": "No providers available",
+		"ru": "Нет доступных провайдеров"
+	},
+	"auth.noProvidersLoggedIn": {
+		"en": "No providers logged in. Use /login first.",
+		"ru": "Вход не выполнен. Сначала выполните /login."
+	},
+	"auth.noMatchingProviders": {
+		"en": "No matching providers",
+		"ru": "Провайдеры не найдены"
+	},
+	"selector.navigate": {
+		"en": "navigate",
+		"ru": "перемещение"
+	},
+	"selector.select": {
+		"en": "select",
+		"ru": "выбрать"
+	},
+	"selector.cancel": {
+		"en": "cancel",
+		"ru": "отменить"
+	},
+	"session.reportBug": {
+		"en": "If this looks like a {app} bug, use /bug to send a report to the developers.",
+		"ru": "Если это ошибка {app}, отправьте отчёт разработчикам командой /bug."
+	},
+	"session.truncatedResponse": {
+		"en": "Response was truncated before completion.",
+		"ru": "Ответ оборвался до завершения."
+	},
+	"session.operationAborted": {
+		"en": "Operation aborted",
+		"ru": "Операция прервана"
+	},
+	"session.unknownError": {
+		"en": "Unknown error",
+		"ru": "Неизвестная ошибка"
+	},
+	"modelPicker.configuredOnly": {
+		"en": "Only showing models from configured providers. Use /login to add providers.",
+		"ru": "Показаны модели подключённых провайдеров. Подключите VEGA или другого провайдера командой /login."
+	},
+	"modelPicker.keys": {
+		"en": "  {select} to select · {save} to set as default · {cancel} to cancel",
+		"ru": "  {select} выбрать · {save} сделать моделью по умолчанию · {cancel} отменить"
+	},
+	"modelPicker.refreshTimeout": {
+		"en": "Model refresh timed out; showing cached models.",
+		"ru": "Истекло время обновления. Показан сохранённый каталог моделей."
+	},
+	"modelPicker.refreshProviderFailed": {
+		"en": "Could not refresh {provider}; showing cached models.",
+		"ru": "Не удалось обновить каталог {provider}. Показаны сохранённые модели."
+	},
+	"modelPicker.refreshCatalogsFailed": {
+		"en": "Could not refresh {count} model catalogs ({providers}); showing cached models.",
+		"ru": "Не удалось обновить каталоги моделей ({providers}). Показаны сохранённые модели."
+	},
+	"modelPicker.refreshed": {
+		"en": "Model catalogs refreshed.",
+		"ru": "Каталоги моделей обновлены."
+	},
+	"modelPicker.refreshFailed": {
+		"en": "Could not refresh model catalogs: {error}",
+		"ru": "Не удалось обновить каталоги моделей ({error})"
+	},
+	"modelPicker.default": {
+		"en": "default",
+		"ru": "по умолчанию"
+	},
+	"modelPicker.noMatches": {
+		"en": "  No matching models",
+		"ru": "  Модели не найдены"
+	},
+	"modelPicker.modelName": {
+		"en": "  Model Name: {name}",
+		"ru": "  Название модели: {name}"
+	},
+	"tools.offline": {
+		"en": "{tool} not found. Offline mode enabled, skipping download.",
+		"ru": "Утилита {tool} не найдена. Загрузка пропущена в автономном режиме."
+	},
+	"tools.android": {
+		"en": "{tool} not found. Install with: pkg install {package}",
+		"ru": "Утилита {tool} не найдена. Установите её командой pkg install {package}."
+	},
+	"tools.unsupported": {
+		"en": "{tool} not found. Automatic download is not supported on {platform}/{arch}. Install {tool} with your system package manager.",
+		"ru": "Утилита {tool} не найдена. Для {platform}/{arch} используйте системный менеджер пакетов."
+	},
+	"tools.downloading": {
+		"en": "{tool} not found. Downloading...",
+		"ru": "Утилита {tool} не найдена. Начинается загрузка…"
+	},
+	"tools.installed": {
+		"en": "{tool} installed to {path}",
+		"ru": "Утилита {tool} установлена в {path}"
+	},
+	"tools.failed": {
+		"en": "Failed to download {tool}: {error}",
+		"ru": "Не удалось загрузить {tool} ({error})"
+	},
 	"cli.error": {
 		"en": "Error: {message}",
 		"ru": "Ошибка: {message}"
@@ -754,10 +1078,6 @@
 	"session.noCredentials": {
 		"en": "No stored credentials to remove. /logout only removes credentials saved by /login; environment variables and models.json config are unchanged.",
 		"ru": "Нет сохранённых учётных данных. /logout удаляет только данные, записанные через /login."
-	},
-	"session.selectVega": {
-		"en": "Use /model vega/ to select a VEGA model.",
-		"ru": "Выберите модель VEGA командой /model vega/."
 	},
 	"session.reloadBusy": {
 		"en": "Wait for the current response to finish before reloading.",

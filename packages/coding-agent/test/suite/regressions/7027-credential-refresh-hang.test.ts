@@ -223,30 +223,30 @@ describe("post-login model discovery", () => {
 		expect(login.setModel).not.toHaveBeenCalled();
 	});
 
-	it("selects VEGA's free model after refresh even when it is already cached", async () => {
+	it("selects the preferred VEGA model from the refreshed catalog", async () => {
+		const modelId = defaultModelPerProvider.vega!;
+		const login = await startLogin("vega", [modelId]);
+		await login.discover(["other-vega-model", modelId]);
+		expect(login.setModel).toHaveBeenCalledWith(expect.objectContaining({ provider: "vega", id: modelId }), {
+			persist: true,
+		});
+	});
+
+	it("selects an available VEGA model when the refreshed catalog omits the old default", async () => {
 		const login = await startLogin("vega", ["openrouter/free"]);
-		await login.discover(["z-ai/glm-5.3-flash", "openrouter/free"]);
+		await login.discover(["anthropic/claude-opus-5.5"]);
 		expect(login.setModel).toHaveBeenCalledWith(
-			expect.objectContaining({ provider: "vega", id: "openrouter/free" }),
+			expect.objectContaining({ provider: "vega", id: "anthropic/claude-opus-5.5" }),
 			{ persist: true },
 		);
-		expect(login.showModelSelector).not.toHaveBeenCalled();
+		expect(login.showError).not.toHaveBeenCalled();
 	});
 
-	it("opens the VEGA picker when the refreshed catalog omits the cached free model", async () => {
-		const login = await startLogin("vega", ["openrouter/free"]);
+	it("preserves a model selected while VEGA was refreshing", async () => {
+		const login = await startLogin("vega");
+		login.currentModel.mockReturnValue(harness!.getModel());
 		await login.discover(["anthropic/claude-opus-5.5"]);
 		expect(login.setModel).not.toHaveBeenCalled();
-		expect(login.showError).not.toHaveBeenCalled();
-		expect(login.showModelSelector).toHaveBeenCalledWith("vega/");
-	});
-
-	it("offers a command instead of replacing an open dialog", async () => {
-		const login = await startLogin("vega");
-		login.renderer.getFocusedComponent.mockReturnValue({});
-		await login.discover(["anthropic/claude-opus-5.5"]);
-		expect(login.showModelSelector).not.toHaveBeenCalled();
-		expect(login.showStatus).toHaveBeenCalledWith("Use /model vega/ to select a VEGA model.");
 	});
 
 	it("reports a successful VEGA refresh with no available chat models", async () => {

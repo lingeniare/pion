@@ -8,7 +8,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { AgentMessage, ThinkingLevel } from "@earendil-works/pi-agent-core";
-import type { AuthEvent, AuthPrompt } from "@earendil-works/pi-ai";
+import type { Api, AuthEvent, AuthPrompt } from "@earendil-works/pi-ai";
 import {
 	type AssistantMessage,
 	type ImageContent,
@@ -107,6 +107,7 @@ import { type AppKeybinding, KeybindingsManager } from "../../core/keybindings.t
 import { createCompactionSummaryMessage, createCustomMessage } from "../../core/messages.ts";
 import {
 	defaultModelPerProvider,
+	findDefaultVegaModel,
 	findExactModelReferenceMatch,
 	resolveModelScopeFromModels,
 } from "../../core/model-resolver.ts";
@@ -1368,11 +1369,29 @@ export class InteractiveMode {
 	async run(): Promise<void> {
 		await this.init();
 
-		if (!process.env.PION_OFFLINE) {
+		const session = this.session;
+		const initialModel = session.model;
+		const offline = Boolean(process.env.PION_OFFLINE);
+		const discoverVega = !offline && isUnknownModel(initialModel) && session.modelRuntime.hasConfiguredAuth("vega");
+		let startupRefresh: Promise<void> | undefined;
+		if (!offline) {
 			const controller = new AbortController();
 			const timeout = setTimeout(() => controller.abort(), 15_000);
-			void refreshModelCatalogs(this.session.modelRuntime, controller.signal)
-				.then(() => this.updateAvailableProviderCount())
+			startupRefresh = refreshModelCatalogs(session.modelRuntime, controller.signal)
+				.then(async (result) => {
+					if (
+						discoverVega &&
+						this.isInitialized &&
+						!result.aborted &&
+						!result.errors.has("vega") &&
+						session === this.session &&
+						session.model === initialModel
+					) {
+						const model = findDefaultVegaModel(session.modelRuntime.getAvailableSnapshot());
+						if (model) await session.setModel(model);
+					}
+					this.updateAvailableProviderCount();
+				})
 				.catch(() => {})
 				.finally(() => clearTimeout(timeout));
 		}
@@ -1423,7 +1442,15 @@ export class InteractiveMode {
 		}
 
 		if (modelFallbackMessage) {
-			this.showWarning(modelFallbackMessage);
+			if (discoverVega) {
+				void startupRefresh?.then(() => {
+					if (this.isInitialized && session === this.session && session.model === initialModel) {
+						this.showWarning(modelFallbackMessage);
+					}
+				});
+			} else {
+				this.showWarning(modelFallbackMessage);
+			}
 		}
 
 		const crash = takeUnnotifiedCrash();
@@ -1439,6 +1466,7 @@ export class InteractiveMode {
 		void this.maybeWarnAboutAnthropicSubscriptionAuth();
 
 		// Process initial messages
+		if (discoverVega && (initialMessage || initialMessages?.length)) await startupRefresh;
 		if (initialMessage) {
 			try {
 				await this.session.prompt(initialMessage, { images: initialImages });
@@ -2463,7 +2491,16 @@ export class InteractiveMode {
 		this.chatContainer.addChild(
 			new ThemedText(
 				() =>
-					theme.fg("muted", `If this looks like a ${APP_NAME} bug, use /bug to send a report to the developers.`),
+					theme.fg(
+						"muted",
+						t(
+							"session.reportBug",
+							"If this looks like a {app} bug, use /bug to send a report to the developers.",
+							{
+								app: APP_NAME,
+							},
+						),
+					),
 				this.outputPad,
 				0,
 			),
@@ -4124,7 +4161,10 @@ export class InteractiveMode {
 			this.chatContainer.addChild(new Spacer(1));
 			this.managedToolStatusStarted = true;
 		}
-		const message = status.type === "warning" ? `Warning: ${status.message}` : status.message;
+		const message =
+			status.type === "warning"
+				? t("cli.warning", "Warning: {message}", { message: status.message })
+				: status.message;
 		const color = status.type === "warning" ? "warning" : "dim";
 		this.chatContainer.addChild(new ThemedText(() => theme.fg(color, message), 1, 0));
 		this.lastStatusSpacer = undefined;
@@ -6302,21 +6342,27 @@ export class InteractiveMode {
 	}
 
 	private showLoginAuthTypeSelector(providerOptions?: AuthSelectorProvider[]): void {
-		// The top-level selector offers Radius directly, as its last option.
-		const radiusOption = providerOptions
-			? undefined
-			: this.getLoginProviderOptions("oauth").find((provider) => provider.id === RADIUS_PROVIDER_ID);
-		const radiusText = radiusOption ? `Sign in with ${radiusOption.name}` : undefined;
+		const accountProviders = providerOptions ? [] : this.getLoginProviderOptions("oauth");
+		const vegaOption = accountProviders.find((provider) => provider.id === "vega");
+		const radiusOption = accountProviders.find((provider) => provider.id === RADIUS_PROVIDER_ID);
+		const vegaLabel = t("auth.signInVega", "Sign in to VEGA API");
+		const radiusText = radiusOption
+			? t("auth.signInProvider", "Sign in with {provider}", { provider: radiusOption.name })
+			: undefined;
 		const radiusLabel = radiusOption ? `${radiusText}${formatAuthSelectorProviderStatus(radiusOption)}` : undefined;
 		const oauthProvider = providerOptions?.find((provider) => provider.authType === "oauth");
 		const oauthLoginLabel =
-			oauthProvider?.method && "loginLabel" in oauthProvider.method ? oauthProvider.method.loginLabel : undefined;
-		const subscriptionLabel = oauthLoginLabel ?? "Sign in with an account";
-		const apiKeyLabel = "Sign in with an API key";
+			oauthProvider && this.session.modelRuntime.getProvider(oauthProvider.id)?.auth.oauth?.loginLabel;
+		const subscriptionLabel =
+			oauthProvider?.id === "vega"
+				? vegaLabel
+				: (oauthLoginLabel ?? t("auth.signInAccount", "Sign in with an account"));
+		const apiKeyLabel = t("auth.signInKey", "Sign in with an API key");
 		const availableAuthTypes = providerOptions
 			? new Set(providerOptions.map((provider) => provider.authType))
 			: new Set<AuthSelectorProvider["authType"]>(["oauth", "api_key"]);
 		const options: string[] = [];
+		if (vegaOption) options.push(vegaLabel);
 		if (availableAuthTypes.has("oauth")) {
 			options.push(subscriptionLabel);
 		}
@@ -6339,11 +6385,17 @@ export class InteractiveMode {
 		}
 
 		const title = providerOptions?.[0]
-			? `Select authentication method for ${providerOptions[0].name}:`
-			: "Select authentication method:";
+			? t("auth.selectMethodFor", "Select authentication method for {provider}:", {
+					provider: providerOptions[0].name,
+				})
+			: t("auth.selectMethod", "Select authentication method:");
 		this.showSelector((done) => {
 			const onSelect = (option: string) => {
 				done();
+				if (vegaOption && option === vegaLabel) {
+					void this.startProviderLogin(vegaOption, () => this.showLoginAuthTypeSelector());
+					return;
+				}
 				if (radiusOption && option === radiusLabel) {
 					void this.startProviderLogin(radiusOption, () => this.showLoginAuthTypeSelector());
 					return;
@@ -6382,10 +6434,10 @@ export class InteractiveMode {
 		if (providerOptions.length === 0) {
 			const message =
 				authType === "oauth"
-					? "No account providers available."
+					? t("auth.noAccountProviders", "No account providers available.")
 					: authType === "api_key"
-						? "No API key providers available."
-						: "No login providers available.";
+						? t("auth.noKeyProviders", "No API key providers available.")
+						: t("auth.noProviders", "No login providers available.");
 			this.showStatus(message);
 			return;
 		}
@@ -6494,17 +6546,17 @@ export class InteractiveMode {
 		authType: "oauth" | "api_key",
 		previousModel: Model<any> | undefined,
 	): Promise<void> {
-		const actionLabel = authType === "oauth" ? `Logged in to ${providerName}` : `Saved API key for ${providerName}`;
+		const actionLabel =
+			authType === "oauth"
+				? t("auth.loggedIn", "Logged in to {provider}", { provider: providerName })
+				: t("auth.savedKey", "Saved API key for {provider}", { provider: providerName });
+		const saved = t("auth.credentialsSaved", "Credentials saved to {path}", { path: getAuthPath() });
 
 		const session = this.session;
 		const isVega = providerId === "vega";
 		// Matches LLAMA_PROVIDER_ID from extensions/llama/provider.ts; kept inline to avoid coupling interactive mode to the built-in extension.
 		const isLlamaCpp = providerId === "llama.cpp";
-		const defaultModelId = isVega
-			? "openrouter/free"
-			: hasDefaultModelProvider(providerId)
-				? defaultModelPerProvider[providerId]
-				: undefined;
+		const defaultModelId = hasDefaultModelProvider(providerId) ? defaultModelPerProvider[providerId] : undefined;
 		// Dynamic catalogs may be empty until the first authenticated network refresh. VEGA's cached catalog may describe a different key, even if it contains the preferred model.
 		const deferSelection =
 			isUnknownModel(previousModel) &&
@@ -6515,10 +6567,9 @@ export class InteractiveMode {
 						.getAvailableSnapshot()
 						.some((model) => model.provider === providerId && model.id === defaultModelId)));
 		const finishAuthentication = async () => {
-			let selectedModel: Model<any> | undefined;
+			let selectedModel: Model<Api> | undefined;
 			let selectionStatus: string | undefined;
 			let selectionError: string | undefined;
-			let offerModelPicker = false;
 			if (isUnknownModel(previousModel)) {
 				const availableModels = this.session.modelRuntime.getAvailableSnapshot();
 				const providerModels = availableModels.filter((model) => model.provider === providerId);
@@ -6529,15 +6580,18 @@ export class InteractiveMode {
 				} else if (!defaultModelId) {
 					selectionError = `${actionLabel}, but no default model is configured for provider "${providerId}". Use /model to select a model.`;
 				} else if (providerModels.length === 0) {
-					selectionError = `${actionLabel}, but no models are available for that provider. Use /model to select a model.`;
+					selectionError = t(
+						"auth.noProviderModels",
+						"{action}, but no models are available for that provider. Use /model to select a model.",
+						{ action: actionLabel },
+					);
 				} else {
-					// Radius catalogs vary by account; prefer balanced, then use catalog order.
-					selectedModel =
-						providerModels.find((model) => model.id === defaultModelId) ??
-						(providerId === "radius" ? providerModels[0] : undefined);
-					if (!selectedModel && isVega) {
-						offerModelPicker = true;
-					} else if (!selectedModel) {
+					// VEGA and Radius catalogs vary by account. Use catalog order if the preferred model is absent.
+					selectedModel = isVega
+						? findDefaultVegaModel(providerModels)
+						: (providerModels.find((model) => model.id === defaultModelId) ??
+							(providerId === RADIUS_PROVIDER_ID ? providerModels[0] : undefined));
+					if (!selectedModel) {
 						selectionError = `${actionLabel}, but its default model "${defaultModelId}" is not available. Use /model to select a model.`;
 					} else {
 						try {
@@ -6555,28 +6609,23 @@ export class InteractiveMode {
 			this.footer.invalidate();
 			this.updateEditorBorderColor();
 			if (selectedModel) {
-				this.showStatus(`${actionLabel}. Selected ${selectedModel.id}. Credentials saved to ${getAuthPath()}`);
+				const selection = t("auth.selectedModel", "Selected {model}.", { model: selectedModel.id });
+				this.showStatus(`${actionLabel}. ${selection} ${saved}`);
 				void this.maybeWarnAboutAnthropicSubscriptionAuth(selectedModel);
 			} else if (selectionStatus) {
-				this.showStatus(`${selectionStatus} Credentials saved to ${getAuthPath()}`);
+				this.showStatus(`${selectionStatus} ${saved}`);
 				void this.maybeWarnAboutAnthropicSubscriptionAuth();
 			} else {
-				this.showStatus(`${actionLabel}. Credentials saved to ${getAuthPath()}`);
+				this.showStatus(`${actionLabel}. ${saved}`);
 				if (selectionError) {
 					this.showError(selectionError);
-				} else if (offerModelPicker) {
-					if (this.renderer.getFocusedComponent() === this.editor) {
-						this.showModelSelector("vega/");
-					} else {
-						this.showStatus(t("session.selectVega", "Use /model vega/ to select a VEGA model."));
-					}
 				} else {
 					void this.maybeWarnAboutAnthropicSubscriptionAuth();
 				}
 			}
 		};
 		if (deferSelection) {
-			this.showStatus(`${actionLabel}. Credentials saved to ${getAuthPath()}. Refreshing model catalog…`);
+			this.showStatus(`${actionLabel}. ${saved}. ${t("auth.refreshingModels", "Refreshing model catalog…")}`);
 		} else {
 			await finishAuthentication();
 		}
@@ -6589,11 +6638,24 @@ export class InteractiveMode {
 				const refreshError = result.errors.get(providerId);
 				if (result.aborted) {
 					this.showWarning(
-						`${actionLabel}, but its model catalog refresh timed out${isVega ? ". Use /model to retry." : "; using cached models."}`,
+						isVega
+							? t(
+									"auth.vegaRefreshTimeout",
+									"{action}, but its model catalog refresh timed out. Use /model to retry.",
+									{ action: actionLabel },
+								)
+							: `${actionLabel}, but its model catalog refresh timed out; using cached models.`,
 					);
 				} else if (isVega && refreshError) {
 					this.showWarning(
-						`${actionLabel}, but its model catalog could not be refreshed: ${refreshError.message}. Use /model to retry.`,
+						t(
+							"auth.vegaRefreshFailed",
+							"{action}, but its model catalog could not be refreshed: {error}. Use /model to retry.",
+							{
+								action: actionLabel,
+								error: refreshError.message,
+							},
+						),
 					);
 				} else if (result.errors.size > 0) {
 					this.showWarning(`${actionLabel}, but its model catalog could not be refreshed; using cached models.`);
@@ -6695,7 +6757,12 @@ export class InteractiveMode {
 			} else if (errorMsg === "Login cancelled") {
 				onBack?.();
 			} else {
-				this.showError(`Failed to save API key for ${providerName}: ${errorMsg}`);
+				this.showError(
+					t("auth.saveKeyFailed", "Failed to save API key for {provider}: {error}", {
+						provider: providerName,
+						error: errorMsg,
+					}),
+				);
 			}
 		}
 	}
@@ -6764,11 +6831,15 @@ export class InteractiveMode {
 			dialog.showAuth(event.url, event.instructions);
 		} else if (event.type === "device_code") {
 			dialog.showDeviceCode(event);
-			dialog.showWaiting("Waiting for authentication...");
+			dialog.showWaiting(t("auth.waiting", "Waiting for authentication..."));
 		} else if (event.type === "info") {
 			dialog.showInfo(event.message, event.links);
 		} else {
-			dialog.showProgress(event.message);
+			dialog.showProgress(
+				event.message === "Creating VEGA API key..."
+					? t("auth.creatingVegaKey", "Creating VEGA API key...")
+					: event.message,
+			);
 		}
 	}
 
@@ -6825,7 +6896,12 @@ export class InteractiveMode {
 			} else if (errorMsg === "Login cancelled") {
 				onBack?.();
 			} else {
-				this.showError(`Failed to login to ${providerName}: ${errorMsg}`);
+				this.showError(
+					t("auth.loginFailed", "Failed to login to {provider}: {error}", {
+						provider: providerName,
+						error: errorMsg,
+					}),
+				);
 			}
 		}
 	}

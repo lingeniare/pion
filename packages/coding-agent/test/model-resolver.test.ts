@@ -693,8 +693,21 @@ describe("default model selection", () => {
 		expect(defaultModelPerProvider["ant-ling"]).toBe("Ling-3.1-flash");
 	});
 
-	test("vega default tracks the preferred free model", () => {
-		expect(defaultModelPerProvider.vega).toBe("openrouter/free");
+	test.each([["z-ai/glm-5.3-flash"], ["vendor/other-model"]])("prefers authenticated VEGA model %s", async (id) => {
+		const anthropic = getBuiltinModels("anthropic").find((model) => model.id === defaultModelPerProvider.anthropic)!;
+		const vega = { ...anthropic, provider: "vega", id };
+		const runtime = {
+			getAvailableSnapshot: () => [anthropic, vega],
+			getModel: () => anthropic,
+			hasConfiguredAuth: () => true,
+		} as unknown as Parameters<typeof findInitialModel>[0]["modelRuntime"];
+		const options = { scopedModels: [], isContinuing: false, modelRuntime: runtime };
+
+		expect((await findInitialModel(options)).model).toBe(vega);
+		expect(
+			(await findInitialModel({ ...options, defaultProvider: anthropic.provider, defaultModelId: anthropic.id }))
+				.model,
+		).toBe(anthropic);
 	});
 
 	test("built-in chat providers have defaults in their generated catalogs", () => {

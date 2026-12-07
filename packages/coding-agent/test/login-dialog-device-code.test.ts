@@ -1,6 +1,8 @@
 import { setKeybindings, type TUI } from "@earendil-works/pi-tui";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { KeybindingsManager } from "../src/core/keybindings.ts";
+import { SettingsManager } from "../src/core/settings-manager.ts";
+import { getUiLocale, setUiLocale, t } from "../src/i18n/ui.ts";
 import { LoginDialogComponent } from "../src/modes/interactive/components/login-dialog.ts";
 import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 import { stripAnsi } from "../src/utils/ansi.ts";
@@ -31,6 +33,24 @@ describe("device-code login", () => {
 		vi.mocked(copyToClipboard).mockResolvedValue(undefined);
 		vi.mocked(openBrowser).mockResolvedValue(true);
 		setKeybindings(new KeybindingsManager());
+	});
+
+	it("renders the VEGA login flow in the default Russian locale", () => {
+		const locale = getUiLocale();
+		try {
+			setUiLocale(SettingsManager.inMemory().getLocale());
+			const dialog = new LoginDialogComponent({ requestRender: vi.fn() } as unknown as TUI, "vega", vi.fn());
+			dialog.showDeviceCode(device);
+			dialog.showWaiting(t("auth.waiting", "Waiting for authentication..."));
+
+			const screen = render(dialog);
+			expect(screen).toContain("Войти в API VEGA");
+			expect(screen).toContain(`Введите код: ${device.userCode}`);
+			expect(screen).toContain("открыть браузер и скопировать код");
+			expect(screen).toContain("Ожидание подтверждения входа…");
+		} finally {
+			setUiLocale(locale);
+		}
 	});
 
 	it("opens the verification page and copies the code once after confirmation", async () => {

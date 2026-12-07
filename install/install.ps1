@@ -30,6 +30,27 @@ $PiCr = [char]13
 # BEGIN GENERATED LOCALE
 $InstallerRussian = ConvertFrom-Json @'
 {
+  "resolving managed release": "\u041f\u043e\u0438\u0441\u043a \u0432\u044b\u043f\u0443\u0441\u043a\u0430 pion",
+  "fetching managed package manifest": "\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430 \u043c\u0430\u043d\u0438\u0444\u0435\u0441\u0442\u0430 \u043f\u0430\u043a\u0435\u0442\u043e\u0432",
+  "fetching managed package lock": "\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430 \u0441\u043f\u0438\u0441\u043a\u0430 \u0432\u0435\u0440\u0441\u0438\u0439 \u0437\u0430\u0432\u0438\u0441\u0438\u043c\u043e\u0441\u0442\u0435\u0439",
+  "installing managed dependencies": "\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430 \u0437\u0430\u0432\u0438\u0441\u0438\u043c\u043e\u0441\u0442\u0435\u0439",
+  "verifying managed package": "\u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u043f\u0430\u043a\u0435\u0442\u0430 pion",
+  "activating managed package": "\u0410\u043a\u0442\u0438\u0432\u0430\u0446\u0438\u044f \u043f\u0430\u043a\u0435\u0442\u0430 pion",
+  "removing npm-installed package": "\u0423\u0434\u0430\u043b\u0435\u043d\u0438\u0435 \u043f\u0440\u0435\u0436\u043d\u0435\u0433\u043e \u043f\u0430\u043a\u0435\u0442\u0430 npm",
+  "managed install complete": "\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0430",
+  "resolving packages": "\u041f\u043e\u0434\u0431\u043e\u0440 \u043f\u0430\u043a\u0435\u0442\u043e\u0432",
+  "fetching tarballs": "\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430 \u0430\u0440\u0445\u0438\u0432\u043e\u0432",
+  "checking tarballs": "\u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0430\u0440\u0445\u0438\u0432\u043e\u0432",
+  "fetching package metadata": "\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430 \u0441\u0432\u0435\u0434\u0435\u043d\u0438\u0439 \u043e \u043f\u0430\u043a\u0435\u0442\u0430\u0445",
+  "checking cached metadata": "\u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u044b\u0445 \u0441\u0432\u0435\u0434\u0435\u043d\u0438\u0439",
+  "Start pion now?": "\u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u044c pion \u0441\u0435\u0439\u0447\u0430\u0441?",
+  "No terminal detected; continuing without confirmation.": "\u0422\u0435\u0440\u043c\u0438\u043d\u0430\u043b \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d. \u0423\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430 \u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u0441\u044f \u0431\u0435\u0437 \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u0438\u044f.",
+  "Please choose one of the listed keys.": "\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043e\u0434\u043d\u0443 \u0438\u0437 \u0443\u043a\u0430\u0437\u0430\u043d\u043d\u044b\u0445 \u043a\u043b\u0430\u0432\u0438\u0448.",
+  "Pion is already installed at:": "pion \u0443\u0436\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d:",
+  "Pion will install to": "pion \u0431\u0443\u0434\u0435\u0442 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d \u043f\u043e \u043f\u0443\u0442\u0438",
+  ", then remove the npm package:": ". \u0417\u0430\u0442\u0435\u043c \u0431\u0443\u0434\u0435\u0442 \u0443\u0434\u0430\u043b\u0451\u043d \u043f\u0430\u043a\u0435\u0442 npm:",
+  "install complete": "\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0430",
+  "npm install complete": "\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430 \u0447\u0435\u0440\u0435\u0437 npm \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0430",
   "Pion Installer": "\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0449\u0438\u043a pion",
   "There are many agent harnesses but this one is yours": "\u0418\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u043e\u0432 \u0434\u043b\u044f \u0440\u0430\u0431\u043e\u0442\u044b \u0441 \u0430\u0433\u0435\u043d\u0442\u0430\u043c\u0438 \u043c\u043d\u043e\u0433\u043e. \u042d\u0442\u043e\u0442 \u2014 \u0432\u0430\u0448.",
   "There are many coding agents, but this one is mine.": "\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442\u043e\u0432 \u0434\u043b\u044f \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u044f \u043c\u043d\u043e\u0433\u043e. \u042d\u0442\u043e\u0442 \u2014 \u043c\u043e\u0439.",
@@ -179,42 +200,42 @@ function Get-NpmInstallProgressLabel {
   foreach ($line in (Get-InstallLogLines $LogFile)) {
     $line = ($line -split $PiCr)[-1]
     if ($line -like "Downloading managed installer release metadata*") {
-      $label = "resolving managed release"
+      $label = "$(Get-InstallerText 'resolving managed release')"
     } elseif ($line -like "Downloading managed installer package.json*") {
-      $label = "fetching managed package manifest"
+      $label = "$(Get-InstallerText 'fetching managed package manifest')"
     } elseif ($line -like "Downloading managed installer package-lock.json*") {
-      $label = "fetching managed package lock"
+      $label = "$(Get-InstallerText 'fetching managed package lock')"
     } elseif ($line -like "Installing managed Pion dependencies*") {
-      $label = "installing managed dependencies"
+      $label = "$(Get-InstallerText 'installing managed dependencies')"
     } elseif ($line -like "Verifying managed Pion*") {
-      $label = "verifying managed package"
+      $label = "$(Get-InstallerText 'verifying managed package')"
     } elseif ($line -like "Activating managed Pion*") {
-      $label = "activating managed package"
+      $label = "$(Get-InstallerText 'activating managed package')"
     } elseif ($line -like "Removing npm-installed Pion*") {
-      $label = "removing npm-installed package"
+      $label = "$(Get-InstallerText 'removing npm-installed package')"
     } elseif ($line -like "Managed Pion install complete*") {
-      $label = "managed install complete"
+      $label = "$(Get-InstallerText 'managed install complete')"
     } elseif (($line -like "npm verbose title npm install*") -or ($line -like "npm verbose title npm ci*")) {
-      $label = "resolving packages"
+      $label = "$(Get-InstallerText 'resolving packages')"
     } elseif ($line -match "npm http fetch GET .*https://registry\.npmjs\.org/.*\.tgz") {
       $tarballFetchCount += 1
-      $label = "fetching tarballs ($tarballFetchCount)"
+      $label = "$(Get-InstallerText 'fetching tarballs') ($tarballFetchCount)"
     } elseif ($line -match "npm http cache .*@https://registry\.npmjs\.org/.*\.tgz") {
       $tarballCacheCount += 1
       if ($tarballFetchCount -gt 0) {
-        $label = "fetching tarballs ($tarballFetchCount)"
+        $label = "$(Get-InstallerText 'fetching tarballs') ($tarballFetchCount)"
       } else {
-        $label = "checking tarballs ($tarballCacheCount)"
+        $label = "$(Get-InstallerText 'checking tarballs') ($tarballCacheCount)"
       }
     } elseif ($line -match "npm http fetch GET .*https://registry\.npmjs\.org/") {
       $metadataFetchCount += 1
-      $label = "fetching package metadata ($metadataFetchCount)"
+      $label = "$(Get-InstallerText 'fetching package metadata') ($metadataFetchCount)"
     } elseif ($line -match "npm http cache https://registry\.npmjs\.org/") {
       $metadataCacheCount += 1
       if ($metadataFetchCount -gt 0) {
-        $label = "fetching package metadata ($metadataFetchCount)"
+        $label = "$(Get-InstallerText 'fetching package metadata') ($metadataFetchCount)"
       } else {
-        $label = "checking cached metadata ($metadataCacheCount)"
+        $label = "$(Get-InstallerText 'checking cached metadata') ($metadataCacheCount)"
       }
     } elseif ($line -like "npm info run *") {
       $rest = $line.Substring("npm info run ".Length)
@@ -1196,11 +1217,11 @@ function Get-NpmUninstallPiCommand {
 function Write-PiInstallCommand {
   if ($env:PI_LEGACY_NPM_MIGRATION -eq "1") {
     $piCommand = Join-Path $env:PI_MANAGED_BIN_DIR "pion.cmd"
-    return "Pion will install to $piCommand, then remove the npm package:`n  $(Get-NpmUninstallPiCommand)"
+    return "$(Get-InstallerText 'Pion will install to') $piCommand$(Get-InstallerText ', then remove the npm package:')`n  $(Get-NpmUninstallPiCommand)"
   }
   if (Test-PiManagedInstallEnabled) {
     $piCommand = Join-Path $env:PI_MANAGED_BIN_DIR "pion.cmd"
-    return "Pion will install to $piCommand"
+    return "$(Get-InstallerText 'Pion will install to') $piCommand"
   }
   if ($env:PI_NPM_INSTALL_PREFIX) {
     return "Using legacy self managed installation`n  npm.cmd install -g --ignore-scripts $NpmMinReleaseAgeArg $NpmAllowRemoteArg --prefix `"$env:PI_NPM_INSTALL_PREFIX`" $PiPackageSpec"
@@ -1884,9 +1905,9 @@ function Install-PiPackageWithProgress {
 
   Remove-Item $logFile -Force -ErrorAction SilentlyContinue
   if ($managedInstall) {
-    Write-Host "  ok install complete"
+    Write-Host "  ok $(Get-InstallerText 'install complete')"
   } else {
-    Write-Host "  ok npm install complete"
+    Write-Host "  ok $(Get-InstallerText 'npm install complete')"
   }
 }
 

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Cap MiniMax M4's VEGA requests at 262,144 output tokens and apply its mandatory reasoning levels when the catalog omits them.
+- Fetch VEGA chat, image, and decision listings concurrently.
+
 ## [1.8.0] - 2026-12-03
 
 ### Breaking Changes
