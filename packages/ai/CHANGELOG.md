@@ -1,11 +1,49 @@
 # Changelog
 
 ## [Unreleased]
-
 ### Fixed
 
 - Cap MiniMax M4's VEGA requests at 262,144 output tokens and apply its mandatory reasoning levels when the catalog omits them.
 - Fetch VEGA chat, image, and decision listings concurrently.
+
+### Added
+
+- Added the optional `catchRedirect` member to `AuthInteraction` (types `AuthRedirectRequest`, `AuthRedirectAccepts`, `AuthRedirect`): an app can catch a browser sign-in's redirect itself, for example on its own web server, instead of the flow's loopback callback server; `Models.login` forwards it. The Radius browser sign-in uses it, and also takes the pasted redirect URL and falls back to a free port when its callback port is taken. See [OAuth Providers](README.md#oauth-providers)
+- Added optional `source` to `ModelsStoreEntry`: where a provider fetched a persisted catalog from, for providers whose source can change between runs (Radius stores its gateway's origin). Stores keep it verbatim
+- Added the issuing gateway to Radius OAuth credentials (`gateway`, its origin), recorded at sign-in and at each refresh
+- Added optional `default` to the `select` login prompt (`AuthPrompt`): the option an app may pick without asking. The Anthropic, OpenAI Codex and Radius logins set it to their browser login; apps that ignore it ask as before
+- Added `@earendil-works/pi-ai/providers/model-data-generated-at` with `getBuiltinModelDataGeneratedAt()`: when the built-in model data was generated, read from its manifest alone, so an app that loads providers one at a time can tell whether a remote catalog is newer without importing `providers/all` (every provider). `providers/all` re-exports it as before
+
+### Fixed
+
+- Fixed Radius credentials being sent to another gateway than the one that issued them (after `PI_RADIUS_GATEWAY` changed, for example): refresh, request auth and the catalog refresh refuse such a credential with "Sign in to Radius again" before sending anything. Credentials without the field, from before, work as before and gain it at their next refresh
+- Fixed a cached Radius catalog of another gateway being restored, which could send the configured gateway's bearer to that catalog's `baseUrl`: the catalog is stored with its gateway and only the configured gateway's is restored. A catalog cached before without a gateway, also one a pre-ModelsStore credential carries (`gatewayConfig`), is discarded and fetched again
+- Fixed `Models.checkAuth()` and `getAvailable()` able to refresh an expired OAuth token, which checking must never do: for a provider with an API key and OAuth, the check read the credential a second time and could find an OAuth credential written after the first read ([#11692](https://github.com/earendil-works/pi/issues/11692))
+
+## [1.10.0] - 2026-12-11
+
+### Added
+
+- Added the `claudeCodeToolNames` option (`anthropicProvider({ claudeCodeToolNames: false })`, `anthropicMessagesApi(settings)`, or per request on `AnthropicOptions`) to send tools under their own names with an Anthropic OAuth token instead of Claude Code's (`read` instead of `Read`). Default: renamed, as before ([#13015](https://github.com/earendil-works/pi/pull/13015) by [@davidbrai](https://github.com/davidbrai))
+- Added GPT-6.3 Astra (`gpt-6.3-astra`) to the OpenAI and OpenAI Codex providers with official pricing ($8 input, $0.40 cached input, $10 cache writes, $40 output; long-context tier above 272k), tool search, additional tools, and mid-conversation effort changes. It rejects reasoning effort `none` and `minimal`, so `off` is unavailable
+
+### Fixed
+
+- Fixed Qwen Token Plan models with a thinking toggle (qwen3.8, DeepSeek V4, Kimi K3.1) clamping thinking level `off` to `low`, and capped thinking on toggle-only qwen3.6/qwen3.7 models with `thinking_budget` ([#12996](https://github.com/earendil-works/pi/issues/12996), [#13023](https://github.com/earendil-works/pi/pull/13023) by [@petrroll](https://github.com/petrroll))
+
+## [1.9.1] - 2026-12-10
+
+## [1.9.0] - 2026-12-09
+
+### Added
+
+- Added optional `rank` and `label` model fields: a provider ranks secondary entries below similar ones and labels where a model comes from; the faux provider accepts both ([#12926](https://github.com/earendil-works/pi/pull/12926))
+- Added the Google AI Ultra plan provider (`googleAiUltraProvider({ clientId, clientSecret })` from `@earendil-works/pi-ai/providers/google-ai-ultra`) on the new `google-interactions` API. It is not in `builtinProviders()`: Google approves each app's OAuth client separately, so apps must register their own; see [OAuth Providers](README.md#oauth-providers) ([#12614](https://github.com/earendil-works/pi/pull/12614))
+- Added `signedInLabel` to OAuth auth: the text shown after a successful sign-in, default `Logged in to <provider>` ([#12614](https://github.com/earendil-works/pi/pull/12614))
+
+### Fixed
+
+- Fixed the Bedrock adapter ignoring a custom `fetch` stream option; it now ends the stream with an error, since the AWS SDK sends through its own request handler ([#12746](https://github.com/earendil-works/pi/issues/12746))
 
 ## [1.8.0] - 2026-12-03
 
@@ -41,9 +79,6 @@
 
 ### Added
 
-- Added `compat.supportsStrictMode` to the `google-generative-ai` and `google-vertex` APIs, so Gemini 3+ models served under IDs without the version can use strict tools (`VALIDATED` function calling); unset keeps the model ID detection ([#12321](https://github.com/earendil-works/pi/issues/12321))
-- The `vega` provider now routes `anthropic/*` model IDs through the Anthropic Messages API on the gateway, maps OpenRouter reasoning metadata to thinking levels, filters the catalog to tool-capable chat models, and lists the key's image and classifier models alongside chat models
-- OpenRouter-compatible requests now send `usage: {include: true}` so gateways return the upstream's native token accounting; after a stream the gateway's `GET /generation` record replaces the reported cost and records the serving provider and latency in the message's diagnostics
 - Added `compat.supportsReasoningReplay` to the `bedrock-converse-stream` API. When `false`, reasoning from earlier assistant messages is not sent back
 - Added `aspectRatio` and `size` to `ImagesOptions`, forwarded by `openrouter-images` to OpenRouter's `image_config`
 - Added the `pi-image` API (`POST <baseUrl>/image`), a common protocol for image models analogous to `pi-messages` and `pi-decision`
@@ -54,7 +89,6 @@
 
 ### Changed
 
-- Client attribution (`PI_ATTRIBUTION`) now reports the app as `VEGA` (`HTTP-Referer: https://api.vega.chat`, `X-OpenRouter-Title: VEGA`, `X-OpenRouter-Categories: general-chat`) so OpenRouter rankings consolidate VEGA traffic under one entry
 - Changed Ant Ling to send `thinking.type` so thinking can be turned off. The old `thinkingFormat: "ant-ling"` setting remains accepted as a deprecated alias for `"deepseek"`
 - Qwen Token Plan Individual now lists `qwen4-max` instead of the retired `qwen4-max-preview`
 - Together drops its reasoning-effort overrides for `openai/gpt-oss-20b`, `openai/gpt-oss-120b` and `deepseek-ai/DeepSeek-V4-Pro-0813`, which the upstream catalog deprecated (they were skipped already); every listed Together reasoning model takes the Together thinking toggle
@@ -63,15 +97,6 @@
 
 ### Fixed
 
-- Fixed Gemini 3+ models whose IDs carry a prefix, such as `vendor-gemini-4-argon`, being treated as older Gemini models in the `google-generative-ai` and `google-vertex` APIs: they now get strict tools, tool-call IDs, and images inside function responses ([#12321](https://github.com/earendil-works/pi/issues/12321))
-- Fixed `retryAssistantCall()` retaining an abort listener after each completed backoff, causing listener buildup across repeated retries ([#10506](https://github.com/earendil-works/pi/issues/10506))
-- Fixed Cloudflare's HTTP 525 (SSL handshake failed) not being retried like its 520 and 524 errors
-- Fixed gateway errors such as "The provider is temporarily unavailable. Retry shortly.", "The provider ended the response before it was complete.", "The connection to the provider was reset.", and "The provider reported a failure while generating the response." not being retried ([#12227](https://github.com/earendil-works/pi/issues/12227))
-- Fixed temporary provider failures not being retried automatically: Anthropic `api_error` events during streaming, OpenRouter's "Provider returned an empty response" and "stopped before completing the response", streams that end with `finish_reason: "error"`, and "Repeat the request later" and "admission ceiling" responses
-- Fixed Amazon Bedrock requests hanging behind `HTTPS_PROXY` with AWS SSO profiles: SSO credential and token requests now go through the proxy like the Bedrock request ([#12353](https://github.com/earendil-works/pi/issues/12353))
-- Fixed OpenAI Decisions (`gpt-6-luna` classifier) usage dropping `cached_tokens` and `cache_write_tokens`: they are now reported as `cacheRead` and `cacheWrite` and no longer counted in `input`, and the catalog prices them at the input rate so the cost estimate is unchanged ([#12264](https://github.com/earendil-works/pi/issues/12264))
-- Fixed `createProvider` providers with `fetchModels` re-merging the whole model catalog on every `getModels()`/`getAllModels()` call, which made `getModel()` quadratic in catalog size and blocked the event loop for about a second with ~10k models. The merge now runs once per published refresh ([#12311](https://github.com/earendil-works/pi/issues/12311))
-- Fixed the `vega` provider not being recognized as OpenRouter-compatible: its billed `usage.cost` accounting, `x-session-id` session affinity, Anthropic prompt cache control, and attribution headers now apply like on `openrouter`
 - Fixed Amazon Bedrock Kimi K3.1 and GLM 5.3 ignoring the selected thinking level: they always reasoned at `max`, offered `minimal`, and hid `xhigh` and `max`. Pi now offers the effort levels models.dev lists and sends them as `reasoning_effort`, with `none` for `off` on Kimi K3.1 (GLM 5.3 cannot turn thinking off). Bedrock models outside the Claude and GPT families now send `reasoning_effort` whenever their `thinkingLevelMap` maps the selected level ([#12462](https://github.com/earendil-works/pi/issues/12462))
 - Fixed Amazon Bedrock Kimi K3 and K3.1 multi-turn requests sending earlier reasoning back, which AWS documents as failing on Converse with `InternalServerException`. Earlier reasoning is no longer sent for these models
 - Fixed GitHub Copilot models on the `openai-completions` API losing their reasoning state between turns: Copilot's `reasoning_opaque` is now stored on the thinking block and sent back with `reasoning_text`, including when it arrives without reasoning text ([#12418](https://github.com/earendil-works/pi/issues/12418))
@@ -245,7 +270,6 @@
 - Added optional `openBrowserOnConfirm` and `copyCodeOnConfirm` to `device_code` auth events and `OAuthDeviceCodeInfo`. Both default to `true`; set them to `false` to stop clients from offering to open the verification page or copy the code ([#9282](https://github.com/earendil-works/pi/issues/9282), [#9301](https://github.com/earendil-works/pi/pull/9301))
 - Added `StreamingJsonParser`, an incremental, tolerant parser for JSON text that arrives in pieces (each piece is read once; snapshots of the partial value never change once returned), and `ToolCallArgumentsStream`, which every provider now uses for streamed tool-call arguments; its `append()` also returns the changes each piece made (`JsonChange`: a value set at a path, or text appended to a string), for writers that keep their own copy ([#9265](https://github.com/earendil-works/pi/issues/9265))
 - Added GPT-6.1 Terra to the OpenAI, Azure OpenAI Responses, and OpenAI Codex providers with official pricing ($1 input, $0.05 cached input, $1.25 cache writes, $5 output, long-context tier above 272k), tool search, and mid-conversation effort changes. Unlike GPT-6.1 Sol it supports `off` (reasoning effort `none`); Codex serves it with a 500K context window
-- Added a `vega` provider for the api.vega.chat gateway (`openai-completions` on `https://api.vega.chat/api/v1`): `VEGA_API_KEY` API-key auth plus an RFC 8628 device OAuth flow (`client_id` `pivega`) that mints a permanent `sk-apivega-...` app key. Its model catalog is fetched dynamically from `GET /models` — which the gateway scopes to the key's app whitelist — with text-output models as chat models and `output_modalities=image` entries as image models served through `generateImages()`
 - Added `Usage.cost.totalFromProvider` to distinguish provider-reported billed totals from catalog estimates. Missing or `false` means an estimate; combined usage is marked provider-reported only when every part is ([#11178](https://github.com/earendil-works/pi/pull/11178))
 - Added `responseModel` to pi-messages terminal events, preserving the concrete model reported by providers such as Radius when a virtual model is requested ([#11265](https://github.com/earendil-works/pi/pull/11265))
 

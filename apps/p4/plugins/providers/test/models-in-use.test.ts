@@ -7,33 +7,53 @@
 // the server's objects on the test host, the held model provider a real reference held as the session's worker.
 
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { setImmediate as turn } from "node:timers/promises";
 import {
 	type Api,
+	type Context,
 	type Ctx,
 	BACKGROUND_CONTEXT as context,
 	type Model,
 	type P4Principal,
 	PluginError,
 	type Provider,
+	type SessionId,
 	until,
 	withCancel,
 } from "@earendil-works/p4/v1";
+import { conversationKey } from "@earendil-works/p4/v1/harness";
+import { ids, within } from "@earendil-works/p4/v1/testing";
 import {
 	createModels,
+	createRegistry,
+	defineExtension,
 	fauxAssistantMessage,
 	fauxProvider,
-	type HarnessSession,
-	type InterfaceHeld,
-	type SessionSettings,
+	Harness,
+	MemoryStorage,
+	ROOT_CONVERSATION_ID,
+	withChordHost,
 } from "@earendil-works/p4/v1/worker";
-import { within } from "../../../test/until.ts";
-import { BUILT_IN_MODEL_PROVIDERS, type ModelProviderV1, NOT_OFFERED, SessionModels } from "../contract.ts";
+import type { InterfaceHeld, SessionObjects, SessionSettings } from "@earendil-works/p4/v1/worker/harness";
+import { eventually } from "../../../test/until.ts";
+import { CacheWarming } from "../cache-warming.ts";
+import {
+	BUILT_IN_MODEL_PROVIDERS,
+	type ModelId,
+	ModelProviderV2,
+	type ModelProviderV4,
+	type ProviderId,
+	SessionModels,
+} from "../contract.ts";
 import { ModelsInUse } from "../models-in-use.ts";
+import { ProviderCatalog } from "../own.server.ts";
+import { ModelProviderModels, NOT_OFFERED } from "../own.ts";
+import { catalogStandIn } from "./catalog-stand-in.ts";
+import { own } from "./own-ids.ts";
 import { type ProvidersServer, providersServer } from "./server-world.ts";
 
-const Anthropic = BUILT_IN_MODEL_PROVIDERS.find(({ name }) => name === "providers.anthropic")!;
+const Anthropic = BUILT_IN_MODEL_PROVIDERS.find(({ name }) => name === "pi.providers.anthropic")!;
 
 let s: ProvidersServer;
 
@@ -45,9 +65,9 @@ afterEach(() => s.close());
 
 /** What one case gets: the session's id, the held model provider, two of its models, and the case's own parts. */
 type Case = {
-	readonly session: string;
-	readonly held: InterfaceHeld<typeof ModelProviderV1>;
-	readonly models: readonly string[];
+	readonly session: SessionId;
+	readonly held: InterfaceHeld<typeof ModelProviderV4>;
+	readonly models: readonly ModelId[];
 	readonly ctx: Ctx<P4Principal>;
 };
 
@@ -58,20 +78,22 @@ type Case = {
 async function withSession<T>(fn: (c: Case) => Promise<T>): Promise<T> {
 	const ann = await s.person("Ann");
 	const session = await s.workspace("s1");
-	const thing = await s.make(ann, session, Anthropic.name);
+	const thing = await s.make(ann, session, Anthropic);
 	return s.host.root(
 		async (ctx) => {
 			const ref = await ctx.get(Anthropic.contract, { workspace: session, thing });
-			const held: InterfaceHeld<typeof ModelProviderV1> = {
+			const held: InterfaceHeld<typeof ModelProviderV4> = {
 				thing,
 				workspace: session,
 				depth: 0,
 				kind: Anthropic.name,
-				implements: "providers.model-provider",
+				implements: ModelProviderV2.name,
 				ref,
 				granted: ref.granted,
 			};
-			const models = ref.info.value.models.map(({ id }) => id);
+			const watch = await ref.models.watch(ctx);
+			const models = watch.value.rows.map(({ model }) => model);
+			await watch.stop();
 			return fn({ session, held, models, ctx });
 		},
 		context,
@@ -79,20 +101,27 @@ async function withSession<T>(fn: (c: Case) => Promise<T>): Promise<T> {
 	);
 }
 
-/** A harness session for `session` whose holds are the test host's (as the server: the worker's tick is its too). */
-const harnessSession = (session: string): HarnessSession => ({
-	session,
-	workspace: session,
-	things: () => [],
-	hold: (Type, params, holdContext) => s.host.hold(Type, params, holdContext),
-	location: async () => undefined,
-});
+/**
+ * The session's objects as the models in use read them: only `here.info`'s workspace, the session's (the part gives the
+ * real ones: `worker.test.ts`, `end-to-end.test.ts`).
+ */
+const objectsOf = (session: SessionId) =>
+	({ here: { info: { value: { workspace: session } } } }) as unknown as SessionObjects;
+
+/** `give` carrying the test host as the worker's (`hold` holds there, as the server: the worker's tick is its too). */
+const onTestHost = (give: Context) => withChordHost(s.host, give);
+
+/** No warming: no request remembered, every one dispatched. */
+const UNWARMED = { sent: () => {}, dispatchable: () => true };
 
 /** Settings choosing `model` of `provider` for the session. */
-const choosing = (provider: string, model: string): SessionSettings => ({
+const choosing = (provider: ProviderId, model: ModelId): SessionSettings => ({
 	model: { provider, model, thinking: "off" },
 	location: null,
 	conversations: new Map(),
+	known: true,
+	ended: false,
+	main: ids.conversation("1"),
 });
 
 /** Request code that answers "hi" and records what each request got: its model's provider and its API key. */
@@ -121,6 +150,9 @@ function recordingCode() {
 	};
 }
 
+/** Who writes the cases' rows. */
+const BY_MAKER = { kind: "plugin", plugin: ids.plugin("test.maker") } as const;
+
 describe("the models in use", () => {
 	it("fetches the settings' model once, adds it under the model provider's id, and is ready then", async () => {
 		await withSession(async ({ session, held, models }) => {
@@ -129,11 +161,12 @@ describe("the models in use", () => {
 			const inUse = new ModelsInUse(
 				() => settings,
 				() => code.entry,
+				UNWARMED,
 			);
 			let refreshes = 0;
 			inUse.listen(() => refreshes++);
 			const { context: give, cancel } = withCancel(context);
-			inUse.attach(harnessSession(session), give);
+			inUse.attach(objectsOf(session), onTestHost(give));
 			await inUse.ready([held], within("the models", context));
 			const [model] = inUse.models(held.thing);
 			assert.deepEqual([model?.id, model?.provider], [models[0], held.thing]);
@@ -152,9 +185,10 @@ describe("the models in use", () => {
 			const inUse = new ModelsInUse(
 				() => choosing(held.thing, models[0]!),
 				() => code.entry,
+				UNWARMED,
 			);
 			const { context: give, cancel } = withCancel(context);
-			inUse.attach(harnessSession(session), give);
+			inUse.attach(objectsOf(session), onTestHost(give));
 			await inUse.ready([held], within("the models", context));
 			const registry = createModels();
 			registry.setProvider(inUse.provider(held));
@@ -180,9 +214,10 @@ describe("the models in use", () => {
 			const inUse = new ModelsInUse(
 				() => choosing(held.thing, models[0]!),
 				() => code.entry,
+				UNWARMED,
 			);
 			const { context: give, cancel } = withCancel(context);
-			inUse.attach(harnessSession(session), give);
+			inUse.attach(objectsOf(session), onTestHost(give));
 			await inUse.ready([held], within("the models", context));
 			const registry = createModels();
 			registry.setProvider(inUse.provider(held));
@@ -190,22 +225,20 @@ describe("the models in use", () => {
 			const ask = () =>
 				registry.completeSimple(model, { messages: [{ role: "user", content: "hello", timestamp: 0 }] });
 			assert.equal((await ask()).stopReason, "stop");
-			await s.things.setTicks(
+			// The agents' None row on it, where it lives: no Use.
+			await s.things.setRole(
 				{
-					source: { kind: "plugin", plugin: "test" },
-					ticks: [
-						{
-							workspace: session,
-							thing: held.thing,
-							party: { kind: "agent", session },
-							tick: "use",
-							gives: false,
-						},
-					],
+					workspace: session,
+					thing: held.thing,
+					party: { kind: "agent", session },
+					role: "none",
+					source: BY_MAKER,
+					by: BY_MAKER,
 				},
 				context,
 			);
-			await until(held.ref.state, () => held.ref.authorize === undefined, within("Use taken back", context));
+			// Use was the agents' only tick here: no longer let in (its last grant kept, `authorize` rejects).
+			await until(held.ref.state, (state) => state.kind === "failed", within("Use taken back", context));
 			assert.equal((await ask()).stopReason, "error");
 			assert.equal(code.seen.length, 1, "the refused request was never sent");
 			cancel();
@@ -218,9 +251,10 @@ describe("the models in use", () => {
 			const inUse = new ModelsInUse(
 				() => settings,
 				() => recordingCode().entry,
+				UNWARMED,
 			);
 			const { context: give, cancel } = withCancel(context);
-			inUse.attach(harnessSession(session), give);
+			inUse.attach(objectsOf(session), onTestHost(give));
 			await inUse.ready([held], within("the first model", context));
 			const refreshed = new Promise<void>((resolve) => inUse.listen(resolve));
 			settings = choosing(held.thing, models[1]!);
@@ -241,6 +275,7 @@ describe("the models in use", () => {
 			const inUse = new ModelsInUse(
 				() => choosing(held.thing, models[0]!),
 				() => recordingCode().entry,
+				UNWARMED,
 			);
 			let refreshes = 0;
 			// The harness gives the part again at a refresh, and the new give's `again` listens anew.
@@ -251,7 +286,7 @@ describe("the models in use", () => {
 				});
 			listen();
 			const { context: give, cancel } = withCancel(context);
-			inUse.attach(harnessSession(session), give);
+			inUse.attach(objectsOf(session), onTestHost(give));
 			await inUse.ready([held], within("the models", context));
 			assert.equal(refreshes, 1);
 			cancel();
@@ -261,11 +296,12 @@ describe("the models in use", () => {
 	it("reports a model the provider doesn't offer and doesn't wait for it", async () => {
 		await withSession(async ({ session, held }) => {
 			const inUse = new ModelsInUse(
-				() => choosing(held.thing, "no-such-model"),
+				() => choosing(held.thing, own.model("no-such-model")),
 				() => recordingCode().entry,
+				UNWARMED,
 			);
 			const { context: give, cancel } = withCancel(context);
-			inUse.attach(harnessSession(session), give);
+			inUse.attach(objectsOf(session), onTestHost(give));
 			await inUse.ready([held], within("the refusal", context));
 			assert.deepEqual(inUse.models(held.thing), []);
 			cancel();
@@ -277,6 +313,7 @@ describe("the models in use", () => {
 			const inUse = new ModelsInUse(
 				() => choosing(held.thing, models[0]!),
 				() => recordingCode().entry,
+				UNWARMED,
 			);
 			// Never attached: `SessionModels` never arrives.
 			const { context: bound, cancel } = withCancel(context);
@@ -309,38 +346,57 @@ function settable<T>(initial: T) {
 	};
 }
 
+/** The stand-in session. */
+const STAND_IN = ids.session("s");
+
+/** The stand-in session's model provider. */
+const P = ids.thing("P", ModelProviderV2);
+
 /**
  * The models in use over a stand-in session: `SessionModels` listing provider `P` (complete), its rows offering `rows`,
  * each definition answered by `define` (the model in use: `m`); held by an effect context the case may end.
  */
 function transitions(define: (model: string) => Promise<unknown>, rows: readonly string[] = ["m"]) {
 	const info = (id: string, name = id) => ({
-		id,
+		model: own.model(id),
 		name,
 		reasoning: false,
 		contextWindow: 1,
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 	});
-	const providers = settable<readonly string[]>(["P"]);
+	const providers = settable<readonly ProviderId[]>([P]);
 	const complete = settable(true);
-	const offered = settable(rows.map((id) => info(id)));
+	// The provider's models as its list tells them: whole, no more after.
+	const offered = settable({ rows: rows.map((id) => info(id)), moreAfter: false });
 	const definition = async ({ model }: { model: string }) => define(model);
-	const session = {
-		session: "s",
+	// A stand-in worker host whose holds answer the settables (`hold` takes the host from the context).
+	const host = {
 		hold: (Type: { name: string }) =>
-			Type.name === SessionModels.name ? { providers, complete, definition } : { models: offered },
-	} as unknown as HarnessSession;
+			Type.name === SessionModels.name
+				? { providers, complete, definition, release: () => {} }
+				: { models: offered, refreshedAt: settable({ kind: "none" }), release: () => {} },
+	} as unknown as Parameters<typeof withChordHost>[0];
+	const objects = objectsOf(STAND_IN);
+	const holding = (give: Context) => withChordHost(host, give);
 	const inUse = new ModelsInUse(
-		() => ({ model: { provider: "P", model: "m", thinking: "off" }, location: null, conversations: new Map() }),
+		() => ({
+			model: { provider: P, model: own.model("m"), thinking: "off" },
+			location: null,
+			conversations: new Map(),
+			known: true,
+			ended: false,
+			main: conversationKey(ROOT_CONVERSATION_ID),
+		}),
 		() => undefined,
+		UNWARMED,
 	);
 	const effect = withCancel(context);
-	inUse.attach(session, effect.context);
-	const ids = () => inUse.models("P").map(({ id }) => id);
+	inUse.attach(objects, holding(effect.context));
+	const ids = () => inUse.models(P).map(({ id }) => id);
 	/** New rows offering `next`, each named `<id> <edition>` (another edition: rows that changed though the ids didn't). */
 	const offer = (next: readonly string[], edition = "") =>
-		offered.set(next.map((id) => info(id, `${id} ${edition}`.trim())));
-	return { inUse, providers, offer, session, effect, ids };
+		offered.set({ rows: next.map((id) => info(id, `${id} ${edition}`.trim())), moreAfter: false });
+	return { inUse, providers, offer, objects, holding, effect, ids };
 }
 
 /** A model's definition as the server answers it. */
@@ -362,7 +418,7 @@ describe("the models in use across changes (Astra's transitions, Opus's probe)",
 				seen.every((ids) => ids.includes("m")),
 				`the model in use went missing: ${JSON.stringify(seen)}`,
 			);
-			assert.equal((t.inUse.models("P")[0] as unknown as { maxTokens: number }).maxTokens, 2);
+			assert.equal((t.inUse.models(P)[0] as unknown as { maxTokens: number }).maxTokens, 2);
 		} finally {
 			t.effect.cancel();
 		}
@@ -430,7 +486,7 @@ describe("the models in use across changes (Astra's transitions, Opus's probe)",
 			assert.equal(gates.length, 2, "the stale answer started no third fetch");
 			gates[1]!.resolve(defined("m", 2));
 			await turn();
-			assert.equal((t.inUse.models("P")[0] as unknown as { maxTokens: number }).maxTokens, 2);
+			assert.equal((t.inUse.models(P)[0] as unknown as { maxTokens: number }).maxTokens, 2);
 		} finally {
 			for (const gate of gates) gate.resolve(defined("m"));
 			t.effect.cancel();
@@ -499,7 +555,7 @@ describe("the models in use across changes (Astra's transitions, Opus's probe)",
 			assert.deepEqual(t.ids(), ["m"]);
 			t.effect.cancel();
 			const replacement = withCancel(context);
-			t.inUse.attach(t.session, replacement.context);
+			t.inUse.attach(t.objects, t.holding(replacement.context));
 			await turn();
 			await t.offer([]);
 			await turn();
@@ -508,5 +564,177 @@ describe("the models in use across changes (Astra's transitions, Opus's probe)",
 		} finally {
 			t.effect.cancel();
 		}
+	});
+});
+
+describe("the models in use after a refresh of their provider's models", () => {
+	const providerType = own.providerType("anthropic");
+	const model = own.model("new-id");
+
+	/**
+	 * Runs `fn` on a server whose Anthropic catalog (a loopback stand-in, newer than the shipped models) lists `new-id`,
+	 * with prices at which warming pays off and the short tier `catalog.short` (`short` at first; none while `undefined`),
+	 * as it is at each refresh.
+	 */
+	async function withCatalog(
+		fn: (catalog: { short: number | undefined }) => Promise<void>,
+		short = 420,
+	): Promise<void> {
+		const stand = await catalogStandIn();
+		await s.close();
+		s = await providersServer([], [], { modelCatalogOrigin: stand.origin });
+		const catalog: { short: number | undefined } = { short };
+		stand.answer = () => ({
+			status: 200,
+			headers: { "last-modified": "Tue, 01 Dec 2099 12:00:00 GMT", etag: `"${catalog.short}"` },
+			body: [
+				{
+					id: model,
+					name: model,
+					api: "anthropic-messages",
+					provider: providerType,
+					baseUrl: "https://example.invalid",
+					reasoning: false,
+					input: ["text"],
+					cost: { input: 80_000, output: 1000, cacheRead: 1000, cacheWrite: 100_000 },
+					contextWindow: 128_000,
+					maxTokens: 4000,
+					...(catalog.short === undefined ? {} : { promptCache: { short: catalog.short } }),
+				},
+			],
+		});
+		try {
+			await fn(catalog);
+		} finally {
+			await stand.close();
+		}
+	}
+
+	/** Refreshes the Anthropic catalog now, in `ctx`. */
+	const refreshed = async (ctx: Ctx<P4Principal>) =>
+		(await ctx.get(ProviderCatalog, { providerType })).refresh({}, ctx);
+
+	it("fetch a model in use again when only its definition changed (its prompt cache tier), no row", async () => {
+		await withCatalog(async (catalog) => {
+			await withSession(async ({ session, held, ctx }) => {
+				const inUse = new ModelsInUse(
+					() => choosing(held.thing, model),
+					() => recordingCode().entry,
+					UNWARMED,
+				);
+				const { context: give, cancel } = withCancel(context);
+				try {
+					inUse.attach(objectsOf(session), onTestHost(give));
+					const shortOf = () => inUse.models(held.thing).find(({ id }) => id === model)?.promptCache?.short;
+					// Defined once the catalog's model is listed.
+					await eventually(shortOf, (now) => now === 420);
+					catalog.short = 540;
+					await refreshed(ctx);
+					await eventually(shortOf, (now) => now === 540);
+				} finally {
+					cancel();
+				}
+			});
+		});
+	});
+
+	it("fetch it again at the next hold when the refresh came while none followed (its rows kept by another reader)", async () => {
+		await withCatalog(async (catalog) => {
+			await withSession(async ({ session, held, ctx }) => {
+				const inUse = new ModelsInUse(
+					() => choosing(held.thing, model),
+					() => recordingCode().entry,
+					UNWARMED,
+				);
+				const first = withCancel(context);
+				const shortOf = () => inUse.models(held.thing).find(({ id }) => id === model)?.promptCache?.short;
+				// The session's picker keeps the list and the provider's rows held meanwhile.
+				const picker = await ctx.get(SessionModels, { workspace: session, agents: "own" });
+				await until(picker.complete, (complete) => complete, within("the session's list", ctx));
+				const rows = await (await ctx.get(ModelProviderModels, { provider: held.thing })).models.watch(ctx);
+				rows.start(async () => {});
+				try {
+					inUse.attach(objectsOf(session), onTestHost(first.context));
+					await eventually(shortOf, (now) => now === 420);
+					first.cancel();
+					catalog.short = 540;
+					await refreshed(ctx);
+					const next = withCancel(context);
+					try {
+						inUse.attach(objectsOf(session), onTestHost(next.context));
+						await inUse.ready([held], within("the next hold", context));
+						await turn();
+						assert.equal(shortOf(), 540);
+					} finally {
+						next.cancel();
+					}
+				} finally {
+					first.cancel();
+					await rows.stop();
+				}
+			});
+		});
+	});
+
+	it("send no refresh of a run armed before its model's provider dropped the tier", async () => {
+		await withCatalog(async (catalog) => {
+			await withSession(async ({ session, held, ctx }) => {
+				let harness: Harness | undefined;
+				let busy = 0;
+				const warming = new CacheWarming({
+					warm: () => true,
+					harness: () => harness,
+					busy: (delta) => {
+						busy += delta;
+					},
+				});
+				const code = recordingCode();
+				const inUse = new ModelsInUse(
+					() => choosing(held.thing, model),
+					() => code.entry,
+					warming,
+				);
+				const effect = withCancel(context);
+				try {
+					inUse.attach(objectsOf(session), onTestHost(effect.context));
+					const current = () => inUse.models(held.thing).find(({ id }) => id === model);
+					await eventually(current, (now) => now?.promptCache?.short === 300);
+					const models = createModels();
+					models.setProvider(inUse.provider(held));
+					const registry = createRegistry();
+					registry.install(defineExtension({ name: "cache", hooks: warming.hooks }));
+					mock.timers.enable({ apis: ["Date", "setTimeout"], now: Date.now() + 1000 });
+					harness = await Harness.open(new MemoryStorage(), { models, registry }, context);
+					const root = await harness.root(context, { agent: { model: { provider: held.thing, modelId: model } } });
+					const input = await root.submit({ type: "input", content: "first question" }, context);
+					assert.equal((await input.wait(context)).status, "done");
+					await turn();
+					assert.equal(busy, 1);
+					assert.equal(code.seen.length, 1);
+					catalog.short = undefined;
+					const dropped = Promise.withResolvers<void>();
+					inUse.listen(() => {
+						if (current() !== undefined && current()?.promptCache === undefined) dropped.resolve();
+					});
+					await refreshed(ctx);
+					await dropped.promise;
+					for (let i = 0; i < 6; i++) {
+						mock.timers.tick(270_000);
+						// The refresh's reads, its auth and its request run on, the clock moving a little (they wait on timers).
+						for (let step = 0; step < 50; step++) {
+							mock.timers.tick(10);
+							await turn();
+						}
+					}
+					assert.equal(code.seen.length, 1, "no refresh of a model offering no tier any more");
+				} finally {
+					warming.close();
+					await harness?.close(context);
+					mock.timers.reset();
+					effect.cancel();
+				}
+			});
+			// 5-minute entries: refreshed every 270 s while the tier lasts.
+		}, 300);
 	});
 });

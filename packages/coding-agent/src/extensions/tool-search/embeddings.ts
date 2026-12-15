@@ -1,16 +1,17 @@
 /**
- * Hybrid ranking for `tool_search`: reciprocal-rank fusion of BM25 with embeddings from the
+ * Hybrid ranking for `tool_search`: reciprocal-rank fusion of pi-codemode's BM25 order with embeddings from the
  * OpenRouter-compatible `/embeddings` endpoint on the VEGA or OpenRouter credential. Semantic
  * matches surface tools whose descriptions do not share words with the query.
  *
  * Disabled with `PION_TOOL_SEARCH_EMBEDDINGS=off`. The embedding model is
  * `PION_TOOL_SEARCH_EMBEDDING_MODEL` (default `openai/text-embedding-3-small`). Any failure
- * falls back to plain BM25, so a missing or broken embeddings endpoint only loses the
- * semantic half.
+ * falls back to plain BM25 (`searchCatalog`), so a missing or broken embeddings endpoint only
+ * loses the semantic half.
  */
 
+import { resolveSchemaRef } from "@earendil-works/pi-codemode/declarations";
+import { type DiscoveryCatalog, type DiscoveryTool, searchCatalog } from "@earendil-works/pi-codemode/discovery";
 import type { ExtensionToolContext } from "../../core/extensions/types.ts";
-import { Bm25Ranker, isExactNameQuery, type ToolSearchDocument, type ToolSearchMatch } from "./tool.ts";
 
 const EMBEDDING_PROVIDERS = [
 	{ provider: "vega", baseUrl: "https://api.vega.chat/api/v1" },
@@ -68,12 +69,39 @@ async function rerankDocuments(
 /** Document vectors are cached across queries; the tool catalog changes rarely within a session. */
 const vectorCache = new Map<string, number[]>();
 
-function docText(document: ToolSearchDocument): string {
-	return `${document.name} ${document.text}`.slice(0, EMBEDDING_DOC_MAX_CHARS);
+function isObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function cacheKey(text: string): string {
-	return text;
+/** Schema descriptions and property names, recursively, following local `$ref`s into `root`. */
+function schemaText(schema: unknown, root: unknown, parts: string[], seen: Set<unknown>): void {
+	if (!isObject(schema)) return;
+	if (typeof schema.$ref === "string") {
+		const target = resolveSchemaRef(schema.$ref, root);
+		if (isObject(target) && !seen.has(target)) {
+			seen.add(target);
+			schemaText(target, root, parts, seen);
+		}
+	}
+	if (typeof schema.description === "string") parts.push(schema.description);
+	if (isObject(schema.properties)) {
+		for (const [name, property] of Object.entries(schema.properties)) {
+			parts.push(name);
+			schemaText(property, root, parts, seen);
+		}
+	}
+	schemaText(schema.items, root, parts, seen);
+	for (const key of ["anyOf", "oneOf", "allOf"]) {
+		const variants = schema[key];
+		if (Array.isArray(variants)) for (const variant of variants) schemaText(variant, root, parts, seen);
+	}
+}
+
+/** Embedding text of a tool: its name, description, and parameter names and descriptions. */
+function docText(tool: DiscoveryTool): string {
+	const parts = [tool.description ?? ""];
+	schemaText(tool.inputSchema, tool.inputSchema, parts, new Set([tool.inputSchema]));
+	return `${tool.name} ${parts.filter((part) => part.trim() !== "").join(" ")}`.slice(0, EMBEDDING_DOC_MAX_CHARS);
 }
 
 function cosine(a: readonly number[], b: readonly number[]): number {
@@ -117,84 +145,97 @@ async function resolveEmbeddingProvider(ctx: ExtensionToolContext): Promise<Embe
 	return undefined;
 }
 
+/** Lowercase with characters invalid in script identifiers as `_`, so `dev-radius` matches `dev_radius`. */
+function normalizeName(name: string): string {
+	return name
+		.trim()
+		.toLowerCase()
+		.replace(/[^a-z0-9_$]/g, "_");
+}
+
+/** Whether the whole query is the tool's name: its full name or a suffix after a `__` separator. */
+function isExactNameQuery(query: string, name: string): boolean {
+	const normalized = normalizeName(name);
+	const exactQuery = normalizeName(query);
+	return normalized === exactQuery || normalized.endsWith(`__${exactQuery}`);
+}
+
 /**
  * Fuse BM25 ranks with embedding-similarity ranks (reciprocal rank fusion, k=60). Exact
  * tool-name queries keep the BM25 behavior and return that tool first without embedding calls.
  */
 async function hybridRank(
+	catalog: DiscoveryCatalog,
 	query: string,
-	documents: readonly ToolSearchDocument[],
 	limit: number,
 	provider: EmbeddingProvider,
 	model: string,
-): Promise<ToolSearchMatch[]> {
-	const bm25 = new Bm25Ranker().rank(query, documents, documents.length);
-	const exact = bm25.find((match) => isExactNameQuery(query, match.name));
+): Promise<DiscoveryTool[]> {
+	const bm25 = searchCatalog(catalog, query, catalog.tools.length);
+	const exact = bm25.find((tool) => isExactNameQuery(query, tool.name));
 	if (exact) return bm25.slice(0, limit);
 
-	const texts = documents.map(docText);
+	const texts = catalog.tools.map(docText);
 	const missing = new Map<number, string>();
 	const vectors: (number[] | undefined)[] = texts.map((text, index) => {
-		const cached = vectorCache.get(cacheKey(text));
+		const cached = vectorCache.get(text);
 		if (!cached) missing.set(index, text);
 		return cached;
 	});
 	const pendingIndexes = [...missing.keys()];
+	let queryVector: number[];
 	if (pendingIndexes.length > 0) {
 		const fresh = await embedBatch(provider, model, [query, ...pendingIndexes.map((i) => missing.get(i) ?? "")]);
-		const queryVector = fresh[0];
+		queryVector = fresh[0]!;
 		pendingIndexes.forEach((docIndex, i) => {
-			const vector = fresh[i + 1];
+			const vector = fresh[i + 1]!;
 			if (vectorCache.size >= EMBEDDING_CACHE_MAX) vectorCache.clear();
-			vectorCache.set(cacheKey(texts[docIndex]), vector);
+			vectorCache.set(texts[docIndex]!, vector);
 			vectors[docIndex] = vector;
 		});
-		return fuse(queryVector);
+	} else {
+		queryVector = (await embedBatch(provider, model, [query]))[0]!;
 	}
-	const queryVector = (await embedBatch(provider, model, [query]))[0];
-	return fuse(queryVector);
-
-	function fuse(qv: number[]): ToolSearchMatch[] {
-		const similarities = documents.map((document, index) => ({
-			name: document.name,
-			similarity: vectors[index] ? cosine(qv, vectors[index] as number[]) : 0,
-		}));
-		const embeddingRank = new Map(
-			[...similarities]
-				.sort((a, b) => b.similarity - a.similarity)
-				.map((entry, rank) => [entry.name, rank] as const),
-		);
-		const bm25Rank = new Map(bm25.map((match, rank) => [match.name, rank] as const));
-		return documents
-			.map((document) => ({
-				name: document.name,
-				score:
-					1 / (RRF_K + (bm25Rank.get(document.name) ?? documents.length)) +
-					1 / (RRF_K + (embeddingRank.get(document.name) ?? documents.length)),
-			}))
-			.sort((a, b) => b.score - a.score)
-			.slice(0, limit);
-	}
+	const similarities = catalog.tools.map((tool, index) => ({
+		tool,
+		similarity: vectors[index] ? cosine(queryVector, vectors[index] as number[]) : 0,
+	}));
+	const embeddingRank = new Map(
+		[...similarities]
+			.sort((a, b) => b.similarity - a.similarity)
+			.map((entry, rank) => [entry.tool.name, rank] as const),
+	);
+	const bm25Rank = new Map(bm25.map((tool, rank) => [tool.name, rank] as const));
+	return catalog.tools
+		.map((tool) => ({
+			tool,
+			score:
+				1 / (RRF_K + (bm25Rank.get(tool.name) ?? catalog.tools.length)) +
+				1 / (RRF_K + (embeddingRank.get(tool.name) ?? catalog.tools.length)),
+		}))
+		.sort((a, b) => b.score - a.score)
+		.slice(0, limit)
+		.map((entry) => entry.tool);
 }
 
 /**
- * Rank documents for `tool_search`. Hybrid when a credential resolves and embeddings are not
- * disabled; otherwise plain BM25. Any embedding error falls back to BM25.
+ * Rank a catalog for `tool_search`. Hybrid when a credential resolves and embeddings are not
+ * disabled; otherwise plain BM25 (`searchCatalog`). Any embedding error falls back to BM25.
  */
-export async function rankToolSearch(
+export async function rankToolSearchHybrid(
 	ctx: ExtensionToolContext,
+	catalog: DiscoveryCatalog,
 	query: string,
-	documents: readonly ToolSearchDocument[],
 	limit: number,
-): Promise<ToolSearchMatch[]> {
-	const bm25Only = (): ToolSearchMatch[] => new Bm25Ranker().rank(query, documents, limit);
-	if (process.env.PION_TOOL_SEARCH_EMBEDDINGS === "off" || documents.length === 0) return bm25Only();
+): Promise<DiscoveryTool[]> {
+	const bm25Only = (): DiscoveryTool[] => searchCatalog(catalog, query, limit);
+	if (process.env.PION_TOOL_SEARCH_EMBEDDINGS === "off" || catalog.tools.length === 0) return bm25Only();
 	try {
 		const provider = await resolveEmbeddingProvider(ctx);
 		if (!provider) return bm25Only();
 		const fused = await hybridRank(
+			catalog,
 			query,
-			documents,
 			limit,
 			provider,
 			process.env.PION_TOOL_SEARCH_EMBEDDING_MODEL ?? DEFAULT_EMBEDDING_MODEL,
@@ -204,19 +245,20 @@ export async function rankToolSearch(
 		const rerankModel = process.env.PION_TOOL_SEARCH_RERANK_MODEL;
 		if (!rerankModel || fused.length <= 1) return fused;
 		const candidates = fused.slice(0, RERANK_CANDIDATES);
-		const textByName = new Map(documents.map((document) => [document.name, docText(document)]));
+		const textByName = new Map(catalog.tools.map((tool) => [tool.name, docText(tool)]));
 		const order = await rerankDocuments(
 			provider,
 			rerankModel,
 			query,
-			candidates.map((match) => textByName.get(match.name) ?? match.name),
+			candidates.map((tool) => textByName.get(tool.name) ?? tool.name),
 		);
 		return candidates
-			.map((match, fusedRank) => ({
-				name: match.name,
+			.map((tool, fusedRank) => ({
+				tool,
 				score: 1 / (RRF_K + fusedRank) + 1 / (RRF_K + order[fusedRank]),
 			}))
-			.sort((a, b) => b.score - a.score);
+			.sort((a, b) => b.score - a.score)
+			.map((entry) => entry.tool);
 	} catch {
 		return bm25Only();
 	}

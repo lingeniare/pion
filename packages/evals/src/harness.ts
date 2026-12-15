@@ -53,6 +53,8 @@ export type PiCodingAgentHarnessOptions = {
 	noTools?: CreateAgentSessionOptions["noTools"];
 	tools?: CreateAgentSessionOptions["tools"];
 	customTools?: CreateAgentSessionOptions["customTools"];
+	/** Extensions to load, such as pi's built-in `codemode`; an isolated run loads no others. */
+	extensions?: readonly InlineExtension[];
 	workspaceFiles?: Readonly<Record<string, string>>;
 	transformSystemPrompt?: (defaultPrompt: string) => string;
 	expectedPiDocumentation?: boolean;
@@ -284,7 +286,7 @@ async function runPiCodingAgent<TOutput extends JsonValue>(
 	const workspace = join(root, "workspace");
 	const isolatedHome = join(root, "home");
 	const agentDir = join(isolatedHome, ".pion", "agent");
-	const extensionFactories: InlineExtension[] = [];
+	const extensionFactories: InlineExtension[] = [...(options.extensions ?? [])];
 	let forcedSystemPrompt: string | undefined;
 	if (options.transformSystemPrompt) {
 		const transform = options.transformSystemPrompt;
@@ -420,7 +422,7 @@ async function runPiCodingAgent<TOutput extends JsonValue>(
 		if (sessionManager) {
 			const sessionPath = sessionManager.getSessionFile();
 			if (!sessionPath || !existsSync(sessionPath)) {
-				cleanupErrors.push(new Error("Pion eval produced no session file."));
+				cleanupErrors.push(new Error("Pi eval produced no session file."));
 			} else {
 				try {
 					setArtifact(PION_SESSION_SNAPSHOT_ARTIFACT, await readFile(sessionPath, "utf8"));
@@ -464,7 +466,7 @@ async function runPiCodingAgent<TOutput extends JsonValue>(
 		}
 		throw failure;
 	}
-	if (!result) throw new Error("Pion eval completed without a result.");
+	if (!result) throw new Error("Pi eval completed without a result.");
 	return { ...result, timings: { totalMs: performance.now() - startedAt } };
 }
 
@@ -495,12 +497,11 @@ export function excludePiDocumentation(defaultPrompt: string): string {
 	const documentationStartMarker = "\n<docs>\n";
 	const documentationEndMarker = "\n</docs>";
 	const documentationStart = defaultPrompt.indexOf(documentationStartMarker);
-	if (documentationStart === -1) throw new Error("Default Pion system prompt has no Pion documentation section.");
+	if (documentationStart === -1) throw new Error("Default Pi system prompt has no Pi documentation section.");
 	const documentationEnd = defaultPrompt.indexOf(documentationEndMarker, documentationStart);
-	if (documentationEnd === -1)
-		throw new Error("Default Pion system prompt has no complete Pion documentation section.");
+	if (documentationEnd === -1) throw new Error("Default Pi system prompt has no complete Pi documentation section.");
 	const cwdStart = defaultPrompt.lastIndexOf("\n<cwd>\n");
-	if (cwdStart < documentationEnd) throw new Error("Default Pion system prompt has no working-directory section.");
+	if (cwdStart < documentationEnd) throw new Error("Default Pi system prompt has no working-directory section.");
 	return (
 		defaultPrompt.slice(0, documentationStart) + defaultPrompt.slice(documentationEnd + documentationEndMarker.length)
 	);

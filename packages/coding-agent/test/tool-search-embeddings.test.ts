@@ -1,12 +1,6 @@
-import { Type } from "typebox";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionToolContext } from "../src/core/extensions/types.ts";
-import { rankToolSearch } from "../src/extensions/tool-search/embeddings.ts";
-import { createToolSearchDocument } from "../src/extensions/tool-search/tool.ts";
-
-function doc(name: string, description: string) {
-	return createToolSearchDocument({ name, description, parameters: Type.Unsafe({ type: "object" }) });
-}
+import { rankToolSearchHybrid } from "../src/extensions/tool-search/embeddings.ts";
 
 function ctxWithKeys(keys: Record<string, string>): ExtensionToolContext {
 	return {
@@ -14,10 +8,17 @@ function ctxWithKeys(keys: Record<string, string>): ExtensionToolContext {
 	} as unknown as ExtensionToolContext;
 }
 
-const documents = [
-	doc("mcp__loyalty__award_chart", "Award chart and mileage redemption rules."),
-	doc("mcp__git__status", "Show the working tree status."),
-];
+const catalog = {
+	tools: [
+		{
+			name: "mcp__loyalty__award_chart",
+			description: "Award chart and mileage redemption rules.",
+			inputSchema: { type: "object" },
+		},
+		{ name: "mcp__git__status", description: "Show the working tree status.", inputSchema: { type: "object" } },
+	],
+	namespaces: [],
+};
 
 /** Vectors keyed by content: the query and the loyalty tool point one way, the git tool the other. */
 function embeddingResponse(input: string[]): Response {
@@ -33,19 +34,19 @@ afterEach(() => {
 	vi.unstubAllEnvs();
 });
 
-describe("rankToolSearch", () => {
+describe("rankToolSearchHybrid", () => {
 	it("falls back to BM25 when embeddings are disabled or there is no credential", async () => {
 		vi.stubEnv("PION_TOOL_SEARCH_EMBEDDINGS", "off");
 		const fetchSpy = vi.fn();
 		vi.stubGlobal("fetch", fetchSpy);
 		const ctx = ctxWithKeys({ vega: "sk-apivega-test" });
-		const matches = await rankToolSearch(ctx, "status", documents, 8);
-		expect(matches.map((match) => match.name)).toEqual(["mcp__git__status"]);
+		const matches = await rankToolSearchHybrid(ctx, catalog, "status", 8);
+		expect(matches.map((tool) => tool.name)).toEqual(["mcp__git__status"]);
 		expect(fetchSpy).not.toHaveBeenCalled();
 
 		vi.unstubAllEnvs();
-		const noKey = await rankToolSearch(ctxWithKeys({}), "status", documents, 8);
-		expect(noKey.map((match) => match.name)).toEqual(["mcp__git__status"]);
+		const noKey = await rankToolSearchHybrid(ctxWithKeys({}), catalog, "status", 8);
+		expect(noKey.map((tool) => tool.name)).toEqual(["mcp__git__status"]);
 		expect(fetchSpy).not.toHaveBeenCalled();
 	});
 
@@ -60,14 +61,14 @@ describe("rankToolSearch", () => {
 		);
 		const ctx = ctxWithKeys({ vega: "sk-apivega-test", openrouter: "sk-or-test" });
 		// "frequent flyer miles" shares no term with either description, so BM25 alone finds nothing.
-		const matches = await rankToolSearch(ctx, "frequent flyer miles", documents, 8);
+		const matches = await rankToolSearchHybrid(ctx, catalog, "frequent flyer miles", 8);
 
 		expect(captured?.url).toBe("https://api.vega.chat/api/v1/embeddings");
 		const body = JSON.parse(String(captured?.init?.body));
 		expect(body.model).toBe("openai/text-embedding-3-small");
 		expect(body.input[0]).toBe("frequent flyer miles");
 		expect(new Headers(captured?.init?.headers).get("authorization")).toBe("Bearer sk-apivega-test");
-		expect(matches.map((match) => match.name)).toEqual(["mcp__loyalty__award_chart", "mcp__git__status"]);
+		expect(matches.map((tool) => tool.name)).toEqual(["mcp__loyalty__award_chart", "mcp__git__status"]);
 	});
 
 	it("reorders fused candidates with the rerank endpoint when configured", async () => {
@@ -84,9 +85,9 @@ describe("rankToolSearch", () => {
 			}),
 		);
 		const ctx = ctxWithKeys({ vega: "sk-apivega-test" });
-		const matches = await rankToolSearch(ctx, "frequent flyer miles", documents, 8);
+		const matches = await rankToolSearchHybrid(ctx, catalog, "frequent flyer miles", 8);
 		expect(urls.some((url) => url === "https://api.vega.chat/api/v1/rerank")).toBe(true);
-		expect(matches[0].name).toBe("mcp__loyalty__award_chart");
+		expect(matches[0]!.name).toBe("mcp__loyalty__award_chart");
 	});
 
 	it("falls back to BM25 when the embeddings request fails", async () => {
@@ -95,7 +96,7 @@ describe("rankToolSearch", () => {
 			vi.fn(async () => new Response("", { status: 500 })),
 		);
 		const ctx = ctxWithKeys({ vega: "sk-apivega-test" });
-		const matches = await rankToolSearch(ctx, "status", documents, 8);
-		expect(matches.map((match) => match.name)).toEqual(["mcp__git__status"]);
+		const matches = await rankToolSearchHybrid(ctx, catalog, "status", 8);
+		expect(matches.map((tool) => tool.name)).toEqual(["mcp__git__status"]);
 	});
 });

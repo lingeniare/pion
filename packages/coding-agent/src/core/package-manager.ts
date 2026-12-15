@@ -1192,6 +1192,7 @@ export class DefaultPackageManager implements PackageManager {
 		const identity = source ? this.getPackageIdentity(source) : undefined;
 		let matched = false;
 		const updateSources: ConfiguredUpdateSource[] = [];
+		const userSources = (globalSettings.packages ?? []).map((pkg) => ({ pkg, scope: "user" as const }));
 
 		for (const pkg of globalSettings.packages ?? []) {
 			const sourceStr = typeof pkg === "string" ? pkg : pkg.source;
@@ -1203,6 +1204,8 @@ export class DefaultPackageManager implements PackageManager {
 			const sourceStr = typeof pkg === "string" ? pkg : pkg.source;
 			if (identity && this.getPackageIdentity(sourceStr, "project") !== identity) continue;
 			matched = true;
+			// A filtering delta over a user package loads from the user install, which is updated above.
+			if (this.findAutoloadDeltaBase(pkg, "project", userSources)) continue;
 			updateSources.push({ source: sourceStr, scope: "project" });
 		}
 
@@ -1408,7 +1411,7 @@ export class DefaultPackageManager implements PackageManager {
 		const checks = packageSources
 			.filter(
 				(entry): entry is { pkg: PackageSource; scope: Exclude<SourceScope, "temporary"> } =>
-					entry.scope !== "temporary",
+					entry.scope !== "temporary" && !this.findAutoloadDeltaBase(entry.pkg, entry.scope, packageSources),
 			)
 			.map((entry) => async (): Promise<PackageUpdate | undefined> => {
 				const source = typeof entry.pkg === "string" ? entry.pkg : entry.pkg.source;
@@ -1886,9 +1889,6 @@ export class DefaultPackageManager implements PackageManager {
 		return this.runCommandCapture("git", args, {
 			cwd: installedPath,
 			timeoutMs: NETWORK_TIMEOUT_MS,
-			env: {
-				GIT_TERMINAL_PROMPT: "0",
-			},
 		});
 	}
 
@@ -2942,24 +2942,26 @@ export class DefaultPackageManager implements PackageManager {
 		});
 	}
 
+	/**
+	 * Spawn a command whose output is read by pi. It cannot answer a prompt, so git and ssh must not
+	 * ask: ssh opens the terminal directly and would draw its passphrase prompt over the TUI (#8417).
+	 */
 	private spawnCaptureCommand(
 		command: string,
 		args: string[],
-		options?: { cwd?: string; env?: Record<string, string> },
+		options?: { cwd?: string },
 	): ChildProcessByStdio<null, Readable, Readable> {
-		const baseEnv = getEnv();
-		const env = options?.env ? { ...baseEnv, ...options.env } : baseEnv;
 		return spawnProcess(command, args, {
 			cwd: options?.cwd,
 			stdio: ["ignore", "pipe", "pipe"],
-			env,
+			env: getNonInteractiveGitEnv(getEnv()),
 		});
 	}
 
 	private runCommandCapture(
 		command: string,
 		args: string[],
-		options?: { cwd?: string; timeoutMs?: number; env?: Record<string, string> },
+		options?: { cwd?: string; timeoutMs?: number },
 	): Promise<string> {
 		return new Promise((resolvePromise, reject) => {
 			const child = this.spawnCaptureCommand(command, args, options);

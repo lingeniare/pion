@@ -1,4 +1,4 @@
-// The benches' memory readings (`performance.md`, "How to measure"), every one in bytes: a process's USS from `/proc`,
+// The benches' memory readings (`performance.md`), every one in bytes: a process's USS from `/proc`,
 // read once it settled by p3's memory test's rule (sampled every 250 ms, 12 s idle at least, so a worker's memory
 // reducer has run; a server's after a full garbage collection, through the bench's `gc` plugin), where it sits by
 // mapping, and the bytes the JavaScript heap allocates per call of a function. And the session worker's budget and the
@@ -11,7 +11,7 @@ import { GCProfiler, getHeapStatistics } from "node:v8";
 import { askServer } from "../../src/local-socket.ts";
 import type { Threshold } from "./result.ts";
 
-/** `performance.md`'s budget: no session worker's USS above 55 MiB, in any phase. */
+/** `performance.md`'s budget: no session worker's settled USS above 55 MiB in a release run. */
 export const WORKER_BUDGET_MIB = 55;
 
 /**
@@ -162,16 +162,44 @@ export function allocatedPerCall(fn: () => void, calls: number): number {
 
 /** One measurement of `allocatedPerCall`. */
 function measureAllocation(fn: () => void, calls: number): number {
+	const window = allocationWindow();
+	for (let call = 0; call < calls; call++) fn();
+	return window.close() / calls;
+}
+
+/**
+ * `allocatedPerCall` for an async call: `fn` awaited `calls` times, one after another, so each call settles before the
+ * next starts and nothing piles up (a loop that only starts async calls measures none of their settling). Counts what
+ * the calls' promises and continuations allocate, as the heap's accounting sees it: compare with an unwrapped call of
+ * the same shape.
+ */
+export async function allocatedPerAwaitedCall(fn: () => Promise<unknown>, calls: number): Promise<number> {
+	await measureAwaitedAllocation(fn, calls);
+	return measureAwaitedAllocation(fn, calls);
+}
+
+/** One measurement of `allocatedPerAwaitedCall`. */
+async function measureAwaitedAllocation(fn: () => Promise<unknown>, calls: number): Promise<number> {
+	const window = allocationWindow();
+	for (let call = 0; call < calls; call++) await fn();
+	return window.close() / calls;
+}
+
+/** The heap's bytes allocated from now until `close`: what every collection meanwhile freed plus what it grew by. */
+function allocationWindow(): { close(): number } {
 	const profiler = new GCProfiler();
 	profiler.start();
 	const before = getHeapStatistics().used_heap_size;
-	for (let call = 0; call < calls; call++) fn();
-	const after = getHeapStatistics().used_heap_size;
-	const freed = profiler
-		.stop()
-		.statistics.reduce(
-			(sum, gc) => sum + gc.beforeGC.heapStatistics.usedHeapSize - gc.afterGC.heapStatistics.usedHeapSize,
-			0,
-		);
-	return (freed + after - before) / calls;
+	return {
+		close: () => {
+			const after = getHeapStatistics().used_heap_size;
+			const freed = profiler
+				.stop()
+				.statistics.reduce(
+					(sum, gc) => sum + gc.beforeGC.heapStatistics.usedHeapSize - gc.afterGC.heapStatistics.usedHeapSize,
+					0,
+				);
+			return freed + after - before;
+		},
+	};
 }

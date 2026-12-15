@@ -136,6 +136,10 @@ Pion можно использовать [интерактивно](packages/cod
 3. **Генерация HTML-сайта** — от текстового брифа до структуры страницы, стилей, изображений и локального предпросмотра; затем итеративные правки сообщениями агенту
 4. **Расширение под себя** — запросить интеграцию с нужным мессенджером или сервисом, проверить созданный код, перезагрузить ресурсы через `/reload` и использовать новую команду
 
+### Forks and the Google AI Ultra plan sign-in
+
+pion's Google AI Ultra plan sign-in uses a Google OAuth client that Google approved for pion only (`PI_GOOGLE_AI_ULTRA_CLIENT` in [`packages/coding-agent/src/core/client-identity.ts`](packages/coding-agent/src/core/client-identity.ts)). Forks and other apps built on pion's packages must register their own Google OAuth client and replace pion's. `@earendil-works/pi-ai` ships no client; see "OAuth Providers" in [`packages/ai/README.md`](packages/ai/README.md#oauth-providers).
+
 <p>
   <a href="packages/coding-agent/docs"><img alt="Документация" src="https://img.shields.io/badge/Pion-%D0%94%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D0%B0%D1%86%D0%B8%D1%8F-1F2937?style=for-the-badge" /></a>
   <a href="https://vega.codes"><img alt="vega.codes" src="https://img.shields.io/badge/vega.codes-%D0%BE%D1%81%D0%BD%D0%BE%D0%B2%D0%BD%D0%BE%D0%B9_%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82-6E56CF?style=for-the-badge" /></a>

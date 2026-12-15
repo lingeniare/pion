@@ -1,9 +1,14 @@
 // The pane layout below 48rem of the viewport (`PaneLayout`): one pane at a time under a row of Elanor chips, one per
-// open pane in the tree's order, the shown one marked and scrolled into view; a tap on a chip shows its pane (a focus
-// change: the host pushes it), its remove button closes it; the shown pane's header sits under the chips; a swipe
-// sideways on the pane goes to the neighbour. A swipe belongs to the innermost layout under the finger: one starting
-// inside a nested layout, or on an element taking its touches itself (a canvas), is never this layout's. The same tree
-// as the split form: a pane opened here shows in its group on a wider screen.
+// open pane in the tree's order (a new one with its dot), the shown one marked and scrolled into view; a tap on a chip
+// shows its pane (a focus change by its tab, `by: "tab"`: the host pushes it), a double tap on a pending pane's chip
+// (its title in italics) keeps it (the edit `keep`), its remove button closes it; the shown pane's header sits under
+// the chips; a swipe sideways on the pane goes to the neighbour, as its chip does (each hands the host the tab shown
+// as an edit, `activate`). A pane not shown is unmounted, but one the host keeps mounted (`Pane.keepMounted`): its body
+// stays, hidden, in the panes' order, so its view keeps its state (an iframe its document). Panes the host doesn't
+// list have no chip. A press in the shown pane focuses nothing: the pane shown is the focused one, or the host focuses
+// none of the tree's. A swipe belongs to the innermost layout under the finger: one starting inside a nested layout, or
+// on an element taking its touches itself (a canvas), is never this layout's. The same tree as the split form: a pane
+// opened here shows in its group on a wider screen.
 
 import { Chip } from "@earendil-works/elanor-react";
 import { useMessages } from "@earendil-works/p4/v1/web";
@@ -11,76 +16,98 @@ import { type PointerEvent as ReactPointerEvent, type RefObject, useEffect, useR
 import type { PaneLayoutProps } from "./contract.web.ts";
 import { messages } from "./messages.ts";
 import styles from "./pane-chips.module.css";
-import { activatePane, groupsOf, panesOf } from "./tree.ts";
+import { Unseen } from "./tab-bar.tsx";
+import { groupsOf, type PaneId, panesOf } from "./tree.ts";
 
 /** The phone's form of the layout, `root` being the layout's root element (its swipes' scope). */
 export function PaneChips(props: PaneLayoutProps & { readonly root: RefObject<HTMLDivElement | null> }) {
 	const { t } = useMessages(messages);
-	const byId = new Map(props.panes.map((pane) => [pane.id, pane]));
-	const open = panesOf(props.tree).flatMap((id) => byId.get(id) ?? []);
-	const firstActive = groupsOf(props.tree).find((group) => group.active !== null)?.active;
+	const byId = new Map(props.panes.map((pane) => [pane.pane, pane]));
+	const open = panesOf(props.tree).flatMap((pane) => byId.get(pane) ?? []);
+	const firstActive = groupsOf(props.tree).find((group) => group.active !== null && byId.has(group.active))?.active;
+	const pending = new Set(groupsOf(props.tree).flatMap((group) => group.pending ?? []));
 	const shown =
-		open.find((pane) => pane.id === props.focused) ?? open.find((pane) => pane.id === firstActive) ?? open[0];
+		open.find((pane) => pane.pane === props.focused) ?? open.find((pane) => pane.pane === firstActive) ?? open[0];
 	const index = shown === undefined ? -1 : open.indexOf(shown);
 	const chips = useRef<HTMLDivElement>(null);
-	const shownId = shown?.id;
+	const shownPane = shown?.pane;
 	useEffect(() => {
-		if (shownId !== undefined)
+		if (shownPane !== undefined)
 			chips.current?.querySelector("[data-active]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-	}, [shownId]);
-	const go = (pane: string) => {
-		if (pane === shownId) return;
-		props.onChange(activatePane(props.tree, pane));
-		props.onFocus(pane);
+	}, [shownPane]);
+	const go = (pane: PaneId) => {
+		if (pane === shownPane) return;
+		props.onChange({ kind: "activate", pane });
+		props.onFocus(pane, { by: "tab" });
 	};
 	const swipe = useSwipe(props.root, (direction) => {
 		const neighbour = open[index + (direction === "next" ? 1 : -1)];
-		if (neighbour !== undefined) go(neighbour.id);
+		if (neighbour !== undefined) go(neighbour.pane);
 	});
 	return (
 		<div className={styles.form}>
 			<div className={styles.chips} data-pane-chips="" ref={chips} role="tablist" aria-label={t("tabs")}>
 				{open.map((pane) => (
 					<Chip.Root
+						className={pending.has(pane.pane) ? styles.pending : undefined}
 						data-active={pane === shown ? "" : undefined}
-						data-pane-chip={pane.id}
-						key={pane.id}
+						data-pane-chip={pane.pane}
+						data-pane-pending={pending.has(pane.pane) ? "" : undefined}
+						key={pane.pane}
 						variant={pane === shown ? "soft" : "outline"}
 					>
 						<Chip.Label
 							render={
-								<button aria-selected={pane === shown} onClick={() => go(pane.id)} role="tab" type="button" />
+								<button
+									aria-selected={pane === shown}
+									onClick={() => go(pane.pane)}
+									onDoubleClick={() => {
+										if (pending.has(pane.pane)) props.onChange({ kind: "keep", pane: pane.pane });
+									}}
+									role="tab"
+									type="button"
+								/>
 							}
 						>
 							{pane.title}
 						</Chip.Label>
+						<Unseen pane={pane} />
 						{pane.closable ? (
 							<Chip.Remove
 								aria-label={t("close", pane.title)}
-								data-pane-close={pane.id}
-								onClick={() => props.onClose([pane.id])}
+								data-pane-close={pane.pane}
+								onClick={() => props.onClose([pane.pane])}
 							/>
 						) : null}
 					</Chip.Root>
 				))}
 			</div>
 			{shown?.header === undefined ? null : (
-				<div className={styles.header} data-pane-header={shown.id}>
+				// Keyed by its pane, as the body: another pane's header is another mount.
+				<div className={styles.header} data-pane-header={shown.pane} key={shown.pane}>
 					{shown.header}
 				</div>
 			)}
-			{shown === undefined ? null : (
-				<div
-					className={styles.body}
-					data-pane={shown.id}
-					data-pane-body=""
-					key={shown.id}
-					onPointerCancel={swipe.cancel}
-					onPointerDown={swipe.down}
-					onPointerUp={swipe.up}
-				>
-					{shown.render()}
-				</div>
+			{open.map((pane) =>
+				pane === shown ? (
+					// Keyed by its pane: another pane's body is another mount, and a kept one's the same mount shown again.
+					<div
+						className={styles.body}
+						data-pane={pane.pane}
+						data-pane-body=""
+						key={pane.pane}
+						onPointerCancel={swipe.cancel}
+						onPointerDown={swipe.down}
+						onPointerUp={swipe.up}
+					>
+						{pane.content}
+					</div>
+				) : pane.keepMounted === true ? (
+					// Kept mounted, hidden; a class of its own, so the chrome's scroll keeping counts only the shown body's place.
+					<div className={styles.kept} data-pane-kept={pane.pane} key={pane.pane}>
+						{pane.content}
+					</div>
+				) : null,
 			)}
 		</div>
 	);
