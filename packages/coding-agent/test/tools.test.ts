@@ -1707,40 +1707,43 @@ describe("tool paths with Unicode spaces", () => {
 	});
 
 	// Windows resolves file/sub paths without ENOTDIR, so the real-fs half cannot run there.
-	it.skipIf(process.platform === "win32")("moves to another spelling only when one names nothing, not on ENOTDIR", async () => {
-		writeFileSync(join(testDir, "my\u3000dir"), "a file");
-		mkdirSync(join(testDir, "my dir"));
-		writeFileSync(join(testDir, "my dir", "file.md"), "before");
-		const edits = [{ oldText: "before", newText: "after" }];
-		await expect(
-			createEditToolDefinition(testDir).execute(
-				"x",
-				{ path: "my\u3000dir/file.md", edits },
-				undefined,
-				undefined,
-				fakeCtx(testDir),
-			),
-		).rejects.toThrow("ENOTDIR");
-		const writes: string[] = [];
-		const custom = createEditToolDefinition(testDir, {
-			operations: {
-				access: async (path) => {
-					if (path === join(testDir, "meeting\u3000notes.md")) {
-						throw Object.assign(new Error("not a directory"), { code: "ENOTDIR" });
-					}
+	it.skipIf(process.platform === "win32")(
+		"moves to another spelling only when one names nothing, not on ENOTDIR",
+		async () => {
+			writeFileSync(join(testDir, "my\u3000dir"), "a file");
+			mkdirSync(join(testDir, "my dir"));
+			writeFileSync(join(testDir, "my dir", "file.md"), "before");
+			const edits = [{ oldText: "before", newText: "after" }];
+			await expect(
+				createEditToolDefinition(testDir).execute(
+					"x",
+					{ path: "my\u3000dir/file.md", edits },
+					undefined,
+					undefined,
+					fakeCtx(testDir),
+				),
+			).rejects.toThrow("ENOTDIR");
+			const writes: string[] = [];
+			const custom = createEditToolDefinition(testDir, {
+				operations: {
+					access: async (path) => {
+						if (path === join(testDir, "meeting\u3000notes.md")) {
+							throw Object.assign(new Error("not a directory"), { code: "ENOTDIR" });
+						}
+					},
+					readFile: async () => Buffer.from("before"),
+					writeFile: async (path) => {
+						writes.push(path);
+					},
 				},
-				readFile: async () => Buffer.from("before"),
-				writeFile: async (path) => {
-					writes.push(path);
-				},
-			},
-		});
-		await expect(
-			custom.execute("x", { path: "meeting\u3000notes.md", edits }, undefined, undefined, fakeCtx(testDir)),
-		).rejects.toThrow("ENOTDIR");
-		expect(writes).toEqual([]);
-		expect(readFileSync(join(testDir, "my dir", "file.md"), "utf-8")).toBe("before");
-	});
+			});
+			await expect(
+				custom.execute("x", { path: "meeting\u3000notes.md", edits }, undefined, undefined, fakeCtx(testDir)),
+			).rejects.toThrow("ENOTDIR");
+			expect(writes).toEqual([]);
+			expect(readFileSync(join(testDir, "my dir", "file.md"), "utf-8")).toBe("before");
+		},
+	);
 
 	it("reports a probe that failed on the spelling it failed on, never as a miss", async () => {
 		const check = (path: string) => {
