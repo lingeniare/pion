@@ -7,6 +7,10 @@
 - Translate first-run installer messages, authentication screens, model selection, and response error labels into Russian.
 - Show the VEGA wallet balance in the footer using the active API key.
 
+### Removed
+
+- Removed the `time-machine` built-in extension and its `/rewind` command. It snapshotted the whole worktree before every prompt and blocked the prompt on that snapshot, which delayed the first response by seconds in large projects and by minutes when the session ran in a home directory
+
 ### Added
 
 - Added the `markdown.showLinkUrls` setting ("Show link URLs" in `/settings`) to print link targets next to clickable links

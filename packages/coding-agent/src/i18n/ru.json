@@ -1171,30 +1171,6 @@
 		"en": "Session permission decisions cleared.",
 		"ru": "Разрешения сеанса сброшены."
 	},
-	"rewind.missingGit": {
-		"en": "time-machine: git binary not found, checkpoints disabled",
-		"ru": "Контрольные точки отключены: команда git не найдена."
-	},
-	"rewind.command": {
-		"en": "Restore workspace and conversation to a checkpoint",
-		"ru": "Восстановить рабочую папку и диалог из контрольной точки"
-	},
-	"rewind.inactive": {
-		"en": "time-machine is not active (no git?)",
-		"ru": "Восстановление отключено. Проверьте доступность Git."
-	},
-	"rewind.empty": {
-		"en": "No checkpoints yet — they are captured before each prompt.",
-		"ru": "Контрольных точек пока нет. Они создаются перед каждым запросом."
-	},
-	"rewind.choose": {
-		"en": "Rewind to which checkpoint?",
-		"ru": "К какой контрольной точке вернуться?"
-	},
-	"rewind.confirm": {
-		"en": "Rewind workspace and conversation?",
-		"ru": "Восстановить рабочую папку и диалог?"
-	},
 	"session.restoredSingle": {
 		"en": "Restored {count} queued message to editor",
 		"ru": "В редактор возвращено {count} сообщение из очереди"
@@ -1266,10 +1242,6 @@
 	"permissions.request": {
 		"en": "Permission request — {tool}\n\n{label}\n\n{reason}",
 		"ru": "Запрос разрешения — {tool}\n\n{label}\n\n{reason}"
-	},
-	"rewind.cancel": {
-		"en": "Cancel",
-		"ru": "Отмена"
 	},
 	"command.settings": {
 		"en": "Open settings menu",

@@ -4,7 +4,6 @@ import llamaExtension from "./llama/index.ts";
 import mcpExtension from "./mcp/index.ts";
 import permissionsExtension from "./permissions/index.ts";
 import planModeExtension from "./plan-mode/index.ts";
-import timeMachineExtension from "./time-machine/index.ts";
 import toolSearchExtension from "./tool-search/index.ts";
 import vegaExtension from "./vega/index.ts";
 import webExtension from "./web/index.ts";
@@ -20,5 +19,4 @@ export const builtInExtensions: InlineExtension[] = [
 	{ name: "vega", factory: vegaExtension, replaceable: true, builtin: true },
 	{ name: "plan-mode", factory: planModeExtension, replaceable: true, builtin: true },
 	{ name: "permissions", factory: permissionsExtension, replaceable: true, builtin: true },
-	{ name: "time-machine", factory: timeMachineExtension, replaceable: true, builtin: true },
 ];
