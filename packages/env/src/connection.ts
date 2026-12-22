@@ -58,6 +58,11 @@ export interface RemoteInfo {
 	os: string;
 	arch: string;
 	home: string;
+	/**
+	 * Windows: the folder the user's local data is in (`LOCALAPPDATA`), as the daemon's environment says; absent on other
+	 * systems and from older daemons (`remoteUploadsDir` then takes the default).
+	 */
+	dataHome?: string;
 	tmpdir: string;
 	/** Path separator: `/`, or `\\` on Windows. */
 	separator: string;
@@ -66,6 +71,8 @@ export interface RemoteInfo {
 	/** Windows: per-drive working directories (`C:` → `C:\\work`) of the `=C:` variables. */
 	driveCwds: Record<string, string>;
 	pid: number;
+	/** The daemon binary's full path, which starts its other modes (`openHttp`); absent from older daemons. */
+	exe?: string;
 	/** Operations added to protocol 1 that this daemon supports, such as `listFiles`; absent from older daemons. */
 	features?: string[];
 }

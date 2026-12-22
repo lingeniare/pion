@@ -132,7 +132,7 @@ describe("post-login model discovery", () => {
 		vi.restoreAllMocks();
 	});
 
-	async function startLogin(providerId: "radius" | "vega" = "radius", cachedIds: string[] = []) {
+	async function startLogin(initialIds: string[] = [], providerId = "radius") {
 		harness = await createHarness();
 		vi.useFakeTimers();
 		const session = harness.session;
@@ -142,7 +142,15 @@ describe("post-login model discovery", () => {
 		const providerModels = (ids: string[]) => ids.map((id) => ({ ...model, provider: providerId, id }));
 		const availableModels = vi
 			.spyOn(session.modelRuntime, "getAvailableSnapshot")
-			.mockReturnValue(providerModels(cachedIds));
+			.mockReturnValue(providerModels(initialIds));
+		if (providerId !== "radius" && providerId !== "vega") {
+			session.modelRuntime.registerNativeProvider({
+				...session.modelRuntime.getProvider(model.provider)!,
+				id: providerId,
+				getDefaultModelId: () => undefined,
+				refreshModels: async () => {},
+			});
+		}
 		let finishRefresh = (_error?: Error) => {};
 		vi.spyOn(session.modelRuntime, "refresh").mockImplementation(
 			(options) =>
@@ -179,9 +187,14 @@ describe("post-login model discovery", () => {
 			...context,
 			setModel,
 			currentModel,
-			async discover(ids: string[], error?: Error) {
+			async discover(ids: string[], defaultIdOrError?: string | Error) {
 				availableModels.mockReturnValue(providerModels(ids));
-				finishRefresh(error);
+				if (typeof defaultIdOrError === "string") {
+					vi.spyOn(session.modelRuntime.getProvider(providerId)!, "getDefaultModelId").mockReturnValue(
+						defaultIdOrError,
+					);
+				}
+				finishRefresh(defaultIdOrError instanceof Error ? defaultIdOrError : undefined);
 				await vi.advanceTimersByTimeAsync(0);
 			},
 		};
@@ -195,9 +208,47 @@ describe("post-login model discovery", () => {
 		const login = await startLogin();
 		await login.discover(models);
 		expect(login.setModel).toHaveBeenCalledWith(expect.objectContaining({ provider: "radius", id: selected }), {
-			persist: true,
+			persist: false,
 		});
 		expect(login.showError).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		{ providerId: "radius", bundled: "deepseek-v4.1-flash" },
+		{ providerId: "test-gateway", bundled: "bundled" },
+	])("waits for the $providerId account default even when $bundled is available", async ({ providerId, bundled }) => {
+		const login = await startLogin([bundled], providerId);
+		await login.discover([bundled, "team/recommended"], "team/recommended");
+		expect(login.setModel).toHaveBeenCalledWith(expect.objectContaining({ id: "team/recommended" }), {
+			persist: false,
+		});
+	});
+
+	it("honors a saved choice before the login recommendation", async () => {
+		const login = await startLogin([], "test-gateway");
+		login.session.settingsManager.setDefaultModelAndProvider("test-gateway", "bundled");
+		await login.discover(["team/recommended", "bundled"], "team/recommended");
+		expect(login.setModel).toHaveBeenCalledWith(expect.objectContaining({ id: "bundled" }), {
+			persist: false,
+		});
+	});
+
+	it("restores a session model that first becomes available at login", async () => {
+		const login = await startLogin([], "test-gateway");
+		login.session.sessionManager.appendModelChange("test-gateway", "previous");
+		login.session.settingsManager.setDefaultModelAndProvider("test-gateway", "saved");
+		await login.discover(["saved", "previous", "recommended"], "recommended");
+		expect(login.setModel).toHaveBeenCalledWith(expect.objectContaining({ id: "previous" }), { persist: false });
+	});
+
+	it("limits login selection to the custom gateway", async () => {
+		const login = await startLogin([], "test-gateway");
+		login.session.settingsManager.setDefaultModelAndProvider("another-gateway", "other");
+		await login.discover(["other", "team/recommended"], "team/recommended");
+		expect(login.setModel).toHaveBeenCalledWith(
+			expect.objectContaining({ provider: "test-gateway", id: "team/recommended" }),
+			{ persist: false },
+		);
 	});
 
 	it("reports an empty catalog only after refresh", async () => {
@@ -225,7 +276,7 @@ describe("post-login model discovery", () => {
 
 	it("selects the preferred VEGA model from the refreshed catalog", async () => {
 		const modelId = defaultModelPerProvider.vega!;
-		const login = await startLogin("vega", [modelId]);
+		const login = await startLogin([modelId], "vega");
 		await login.discover(["other-vega-model", modelId]);
 		expect(login.setModel).toHaveBeenCalledWith(expect.objectContaining({ provider: "vega", id: modelId }), {
 			persist: true,
@@ -233,7 +284,7 @@ describe("post-login model discovery", () => {
 	});
 
 	it("selects an available VEGA model when the refreshed catalog omits the old default", async () => {
-		const login = await startLogin("vega", ["openrouter/free"]);
+		const login = await startLogin(["openrouter/free"], "vega");
 		await login.discover(["anthropic/claude-opus-5.5"]);
 		expect(login.setModel).toHaveBeenCalledWith(
 			expect.objectContaining({ provider: "vega", id: "anthropic/claude-opus-5.5" }),
@@ -243,14 +294,14 @@ describe("post-login model discovery", () => {
 	});
 
 	it("preserves a model selected while VEGA was refreshing", async () => {
-		const login = await startLogin("vega");
+		const login = await startLogin([], "vega");
 		login.currentModel.mockReturnValue(harness!.getModel());
 		await login.discover(["anthropic/claude-opus-5.5"]);
 		expect(login.setModel).not.toHaveBeenCalled();
 	});
 
 	it("reports a successful VEGA refresh with no available chat models", async () => {
-		const login = await startLogin("vega");
+		const login = await startLogin([], "vega");
 		await login.discover([]);
 		expect(login.setModel).not.toHaveBeenCalled();
 		expect(login.showError).toHaveBeenCalledWith(expect.stringContaining("no models are available"));
@@ -258,7 +309,7 @@ describe("post-login model discovery", () => {
 	});
 
 	it("reports the VEGA refresh error and skips selection from the cache", async () => {
-		const login = await startLogin("vega", ["openrouter/free"]);
+		const login = await startLogin(["openrouter/free"], "vega");
 		await login.discover(["openrouter/free"], new Error("VEGA model list request failed: 403"));
 		expect(login.showWarning).toHaveBeenCalledWith(expect.stringContaining("VEGA model list request failed: 403"));
 		expect(login.setModel).not.toHaveBeenCalled();
@@ -266,7 +317,7 @@ describe("post-login model discovery", () => {
 	});
 
 	it("offers a retry after a VEGA refresh timeout without selecting a cached model", async () => {
-		const login = await startLogin("vega", ["openrouter/free"]);
+		const login = await startLogin(["openrouter/free"], "vega");
 		await vi.advanceTimersByTimeAsync(15_000);
 		expect(login.showWarning).toHaveBeenCalledWith(expect.stringContaining("timed out. Use /model to retry."));
 		expect(login.setModel).not.toHaveBeenCalled();

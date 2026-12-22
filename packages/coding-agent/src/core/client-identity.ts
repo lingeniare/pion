@@ -11,6 +11,7 @@ export function getClientIdentity(settingsManager: SettingsManager): ClientIdent
 	return {
 		userAgent: "detailed",
 		version: VERSION,
+		client: "pi-coding-agent",
 		attribution: isInstallTelemetryEnabled(settingsManager) ? PI_ATTRIBUTION : null,
 	};
 }

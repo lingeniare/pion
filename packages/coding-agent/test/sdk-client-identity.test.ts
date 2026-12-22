@@ -143,7 +143,12 @@ describe("createAgentSession client identity", () => {
 		const model = createModel("openrouter", "https://openrouter.ai/api/v1");
 		const options = await captureOptions(model);
 
-		expect(options?.identity).toEqual({ userAgent: "detailed", version: VERSION, attribution: null });
+		expect(options?.identity).toEqual({
+			userAgent: "detailed",
+			version: VERSION,
+			client: "pi-coding-agent",
+			attribution: null,
+		});
 		expect(getAttributionHeaders(model, options?.identity)).toEqual({});
 	});
 
@@ -154,6 +159,7 @@ describe("createAgentSession client identity", () => {
 		expect(options?.identity).toEqual({
 			userAgent: "detailed",
 			version: VERSION,
+			client: "pi-coding-agent",
 			attribution: PI_ATTRIBUTION,
 		});
 		expect(getAttributionHeaders(model, options?.identity)).toEqual({
@@ -167,7 +173,12 @@ describe("createAgentSession client identity", () => {
 		const model = createModel("nvidia", "https://integrate.api.nvidia.com/v1");
 		const options = await captureOptions(model, { telemetryEnabled: false });
 
-		expect(options?.identity).toEqual({ userAgent: "detailed", version: VERSION, attribution: null });
+		expect(options?.identity).toEqual({
+			userAgent: "detailed",
+			version: VERSION,
+			client: "pi-coding-agent",
+			attribution: null,
+		});
 		expect(getAttributionHeaders(model, options?.identity)).toEqual({});
 	});
 
