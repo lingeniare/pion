@@ -52,3 +52,17 @@ vega.md
 
 # The p4 test runner's recorded timings: each checkout's own (apps/roam/scripts/test.ts --record).
 apps/roam/test/timings.json
+
+# Local runs and tests: exports, reports, generated bundles and project-local pion config.
+events.jsonl
+session-*.jsonl
+pion-session-*.html
+pion-bug-report-*.zip
+apps/p2/.p2-script/
+.pion/settings.json
+.pion/mcp.json
+.pion/themes/
+.pion/SYSTEM.md
+.pion/APPEND_SYSTEM.md
+.pion/hf-sessions/
+.pion/hf-sessions-backup/

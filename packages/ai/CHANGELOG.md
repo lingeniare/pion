@@ -4,11 +4,10 @@
 ### Fixed
 
 - Cap MiniMax M4's VEGA requests at 262,144 output tokens and apply its mandatory reasoning levels when the catalog omits them.
-- Fetch VEGA chat, image, and decision listings concurrently.
 
 ### Added
 
-- VEGA catalog refresh now also fetches `GET /pricing` and merges its RUB and USD per-1M prices (with the VEGA markup) into each model's cost: USD fields replace the `/models` rates, RUB fields (`inputRub`, `outputRub`, `cacheReadRub`, `cacheWriteRub`, `imageOutputRub` on `ModelCost`) are display-only. A `/pricing` failure keeps the `/models` prices
+- VEGA catalog refresh now fetches chat, image, and decision models and their client prices in one `GET /models?include_pricing=1&output_modalities=text,image,decisions` request, merging each row's `vega_pricing` (RUB and USD per-1M prices with the VEGA markup) into the model's cost: USD fields replace the `/models` rates, RUB fields (`inputRub`, `outputRub`, `cacheReadRub`, `cacheWriteRub`, `imageOutputRub` on `ModelCost`) are display-only. A gateway without `include_pricing` falls back to the separate listings and `GET /pricing`; a missing `vega_pricing` keeps the `/models` prices
 - Added `@earendil-works/pi-ai/providers/preferred` with `PREFERRED_PROVIDER_IDS`, `isPreferredProvider()` and `compareProviders()` to show preferred providers first, then the rest by name, without loading the model catalog.
 
 ## [1.11.0] - 2026-12-21

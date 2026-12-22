@@ -151,31 +151,7 @@ describe("vegaProvider", () => {
 			"fetch",
 			vi.fn(async (input: unknown, init?: RequestInit): Promise<Response> => {
 				const url = getUrl(input);
-				if (url === `${VEGA_MODELS_URL}?output_modalities=image`) {
-					return jsonResponse({
-						data: [
-							vegaModelListItem({
-								id: "openai/gpt-image-test",
-								name: "GPT Image Test",
-								architecture: {
-									modality: "text->image",
-									input_modalities: ["text"],
-									output_modalities: ["image"],
-								},
-							}),
-							vegaModelListItem({
-								id: "google/gemini-image-test",
-								name: "Gemini Image Test",
-								architecture: {
-									modality: "text+image->image+text",
-									input_modalities: ["text", "image"],
-									output_modalities: ["image", "text"],
-								},
-							}),
-						],
-					});
-				}
-				if (url === VEGA_MODELS_URL) {
+				if (url === `${VEGA_MODELS_URL}?include_pricing=1&output_modalities=text,image,decisions`) {
 					expect(init?.headers).toMatchObject({ authorization: "Bearer sk-apivega-test" });
 					return jsonResponse({
 						data: [
@@ -194,6 +170,24 @@ describe("vegaProvider", () => {
 									modality: "text->embeddings",
 									input_modalities: ["text"],
 									output_modalities: ["embeddings"],
+								},
+							}),
+							vegaModelListItem({
+								id: "openai/gpt-image-test",
+								name: "GPT Image Test",
+								architecture: {
+									modality: "text->image",
+									input_modalities: ["text"],
+									output_modalities: ["image"],
+								},
+							}),
+							vegaModelListItem({
+								id: "google/gemini-image-test",
+								name: "Gemini Image Test",
+								architecture: {
+									modality: "text+image->image+text",
+									input_modalities: ["text", "image"],
+									output_modalities: ["image", "text"],
 								},
 							}),
 						],

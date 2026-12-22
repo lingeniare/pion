@@ -6,7 +6,8 @@
 // token plans; Alibaba's for Qwen's token plans, models.dev's `alibaba-token-plan`); Vercel AI Gateway takes models.dev's
 // `vercel.svg` (its `vercel-ai-gateway` is the default). Where pi names a provider otherwise than models.dev, the logo is
 // models.dev's provider of the same endpoint: Ant Ling its `bailing`, Fireworks its `fireworks-ai`, Kimi For Coding its
-// `kimi-code-plan-cn` (Moonshot AI's mark), Together its `togetherai`. A path may carry its opacity, as models.dev's does.
+// `kimi-code-plan-cn` (Moonshot AI's mark), Together its `togetherai`. VEGA's own mark is the gateway's `favicon.svg`.
+// A path may carry its opacity, as models.dev's does.
 //
 // MIT License
 //
@@ -275,6 +276,19 @@ const XIAOMI: Logo = {
 	],
 };
 
+/** VEGA's mark, from `api.vega.chat/favicon.svg` (six round-capped strokes through the centre, drawn as filled capsules). */
+const VEGA: Logo = {
+	viewBox: "0 0 760 760",
+	paths: [
+		"M400 78.24L400 681.76A20 20 0 0 1 360 681.76L360 78.24A20 20 0 0 1 400 78.24Z",
+		"M548.2 128.67L246.44 651.33A20 20 0 0 1 211.8 631.33L513.56 108.67A20 20 0 0 1 548.2 128.67Z",
+		"M651.33 246.44L128.67 548.2A20 20 0 0 1 108.67 513.56L631.33 211.8A20 20 0 0 1 651.33 246.44Z",
+		"M681.76 400L78.24 400A20 20 0 0 1 78.24 360L681.76 360A20 20 0 0 1 681.76 400Z",
+		"M631.33 548.2L108.67 246.44A20 20 0 0 1 128.67 211.8L651.33 513.56A20 20 0 0 1 631.33 548.2Z",
+		"M513.56 651.33L211.8 128.67A20 20 0 0 1 246.44 108.67L548.2 631.33A20 20 0 0 1 513.56 651.33Z",
+	],
+};
+
 /** Each provider type's logo, by pi's provider type (`BUILT_IN_PROVIDERS`); a type not here has none. */
 export const LOGOS: Readonly<Record<string, Logo>> = {
 	"amazon-bedrock": AMAZON_BEDROCK,
@@ -311,6 +325,7 @@ export const LOGOS: Readonly<Record<string, Logo>> = {
 	"qwen-token-plan-individual-cn": ALIBABA,
 	together: TOGETHERAI,
 	typesafe: TYPESAFE,
+	vega: VEGA,
 	"vercel-ai-gateway": VERCEL,
 	xai: XAI,
 	xiaomi: XIAOMI,

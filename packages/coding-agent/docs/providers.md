@@ -145,7 +145,7 @@ OpenRouter model IDs accept gateway suffixes that change routing or pricing for 
 
 VEGA (`api.vega.chat`) is an OpenRouter-compatible gateway: the same protocol, endpoints, and model IDs as OpenRouter, so everything in the OpenRouter section applies — including routing options, reasoning metadata, and the model ID suffixes and presets above.
 
-Authenticate with `/login vega` (device flow) or `VEGA_API_KEY`. Pion lists the chat models the key may use plus its image and classifier models, refreshes the catalog like OpenRouter's, and sends OpenRouter-style usage and billing requests (`usage.include`), so the session footer shows the billed cost reported by VEGA instead of a catalog estimate.
+Authenticate with `/login vega` (device flow) or `VEGA_API_KEY`. Pion lists the chat models the key may use plus its image and classifier models in one `GET /models?include_pricing=1&output_modalities=text,image,decisions` request (a gateway without `include_pricing` falls back to separate listings and `GET /pricing`), refreshes the catalog like OpenRouter's, and sends OpenRouter-style usage and billing requests (`usage.include`), so the session footer shows the billed cost reported by VEGA instead of a catalog estimate. The gateway exposes no model icons: brand marks are chosen on the client by the vendor prefix of the model id.
 
 Pion prefers VEGA when starting a session without a selected model. It uses GLM 5.3 Flash if the key's catalog includes it, or the first available VEGA chat model.
 

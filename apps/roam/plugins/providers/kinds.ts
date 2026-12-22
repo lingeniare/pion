@@ -81,6 +81,7 @@ export const BUILT_IN_PROVIDERS = [
 	{ providerType: "radius", name: "Radius", oauth: "Radius", apiKey: "Radius API key" },
 	{ providerType: "together", name: "Together", apiKey: "Together API key" },
 	{ providerType: "typesafe", name: "TypeSafe", apiKey: "TypeSafe API key" },
+	{ providerType: "vega", name: "VEGA", oauth: "Sign in with VEGA", apiKey: "VEGA API key" },
 	{ providerType: "vercel-ai-gateway", name: "Vercel AI Gateway", apiKey: "Vercel AI Gateway API key" },
 	{
 		providerType: "xai",

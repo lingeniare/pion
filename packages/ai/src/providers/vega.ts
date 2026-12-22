@@ -15,8 +15,8 @@ import {
 
 const VEGA_BASE_URL = "https://api.vega.chat/api/v1";
 const VEGA_MODELS_TIMEOUT_MS = 15_000;
-const VEGA_PRICING_TIMEOUT_MS = 15_000;
 const VEGA_PRICING_PAGE_SIZE = 200;
+const VEGA_MODELS_QUERY = "?include_pricing=1&output_modalities=text,image,decisions";
 const MINIMAX_M4_MAX_TOKENS = 262_144;
 
 function isMiniMaxM4(id: string): boolean {
@@ -46,14 +46,15 @@ type VegaModelListItem = OpenRouterModel & {
 	supported_parameters?: string[];
 	architecture?: { modality?: string; input_modalities?: string[]; output_modalities?: string[] };
 	reasoning?: OpenRouterReasoningMetadata;
+	/** VEGA client tariff from `include_pricing=1`; `null` when the model has no local tariff. */
+	vega_pricing?: unknown;
 };
 
 type VegaChatModel = Model<"openai-completions"> | Model<"anthropic-messages">;
 type VegaCatalogModel = VegaChatModel | ImageModel<"openrouter-images"> | ClassifierModel<"typesafe-system-one">;
 
-/** One row of `GET /pricing`: VEGA prices with its markup, in RUB and USD per 1M tokens. */
+/** VEGA prices embedded as `vega_pricing` in `GET /models?include_pricing=1`, with markup, in RUB and USD. */
 interface VegaPricingRow {
-	id?: unknown;
 	prompt_rub_per_1m?: unknown;
 	completion_rub_per_1m?: unknown;
 	image_rub_per_1m?: unknown;
@@ -226,7 +227,7 @@ function vegaPrice(value: unknown): number | undefined {
 }
 
 /**
- * Merge one `/pricing` row into a catalog cost. USD fields replace the `/models`
+ * Merge a `vega_pricing` row into a catalog cost. USD fields replace the `/models`
  * rates (they carry the VEGA markup); RUB fields are display-only. A missing
  * field keeps the `/models` value, so a partial row never zeroes a price.
  */
@@ -271,9 +272,8 @@ function withVegaPricing(cost: ModelCost, row: VegaPricingRow): ModelCost {
 }
 
 /**
- * Fetch every `/pricing` page for the key. Visibility follows `/models`
- * (officevega whitelist included). Best-effort: any failure returns an empty
- * map and the catalog keeps its `/models` prices.
+ * Legacy fallback: fetch every `GET /pricing` page for keys/gateways whose
+ * `/models` ignores `include_pricing`. Best-effort: failure keeps `/models` prices.
  */
 async function fetchVegaPricing(
 	baseUrl: string,
@@ -311,12 +311,11 @@ function applyVegaPricing<T extends VegaCatalogModel>(models: T[], pricing: Map<
 }
 
 /**
- * Fetch the key's model listings from `GET /models`. VEGA restricts the response
- * to the whitelist of the key's app (PIVEGA_ALLOWED_MODELS, empty = every text
- * model), so the returned catalog is already account-scoped. The default listing
- * omits image-only and decision models, which the `output_modalities=image` and
- * `output_modalities=decisions` listings add like OpenRouter; their failure
- * leaves the chat catalog intact.
+ * Fetch the key's models and client prices in one request:
+ * `GET /models?include_pricing=1&output_modalities=text,image,decisions`.
+ * VEGA restricts the response to the key's app scope (empty app list = every
+ * text+image model) and embeds `vega_pricing` in each row. If a gateway
+ * predates `include_pricing`, fall back to the three listings plus `GET /pricing`.
  */
 async function fetchVegaModels(context: RefreshModelsContext): Promise<readonly VegaCatalogModel[]> {
 	const key = context.credential?.type === "oauth" ? context.credential.access : context.credential?.key;
@@ -324,11 +323,37 @@ async function fetchVegaModels(context: RefreshModelsContext): Promise<readonly 
 	const baseUrl = (context.baseUrl ?? VEGA_BASE_URL).replace(/\/+$/, "");
 	const signal = AbortSignal.any([context.signal, AbortSignal.timeout(VEGA_MODELS_TIMEOUT_MS)]);
 
-	const [listed, imageListed, decisionListed] = await Promise.all([
-		fetchVegaModelList(baseUrl, key, signal, ""),
-		fetchVegaModelList(baseUrl, key, signal, "?output_modalities=image").catch(() => []),
-		fetchVegaModelList(baseUrl, key, signal, "?output_modalities=decisions").catch(() => []),
-	]);
+	const combined = await fetchVegaModelList(baseUrl, key, signal, VEGA_MODELS_QUERY).catch(() => undefined);
+	let listed: unknown[];
+	let imageListed: unknown[];
+	let decisionListed: unknown[];
+	let pricing = new Map<string, VegaPricingRow>();
+	if (combined) {
+		listed = [];
+		imageListed = [];
+		decisionListed = [];
+		for (const entry of combined) {
+			const item = entry as VegaModelListItem;
+			if (typeof item.id !== "string") continue;
+			const output = item.architecture?.output_modalities ?? [];
+			if (output.length === 0 || output.includes("text")) listed.push(entry);
+			if (output.includes("image")) imageListed.push(entry);
+			if (output.includes("decisions")) decisionListed.push(entry);
+			const row = asRecord(item.vega_pricing);
+			if (row) pricing.set(item.id, row as VegaPricingRow);
+		}
+	} else {
+		const [chatRows, imageRows, decisionRows, priceRows] = await Promise.all([
+			fetchVegaModelList(baseUrl, key, signal, ""),
+			fetchVegaModelList(baseUrl, key, signal, "?output_modalities=image").catch(() => []),
+			fetchVegaModelList(baseUrl, key, signal, "?output_modalities=decisions").catch(() => []),
+			fetchVegaPricing(baseUrl, key, signal),
+		]);
+		listed = chatRows;
+		imageListed = imageRows;
+		decisionListed = decisionRows;
+		pricing = priceRows;
+	}
 
 	const images: ImageModel<"openrouter-images">[] = [];
 	for (const entry of imageListed) {
@@ -352,8 +377,6 @@ async function fetchVegaModels(context: RefreshModelsContext): Promise<readonly 
 		if (typeof item.id !== "string" || !isVegaTextModel(item) || !isVegaToolModel(item)) return [];
 		return [isVegaAnthropicModel(item) ? toVegaAnthropicModel(item, baseUrl) : toVegaCompletionsModel(item, baseUrl)];
 	});
-	const pricingSignal = AbortSignal.any([context.signal, AbortSignal.timeout(VEGA_PRICING_TIMEOUT_MS)]);
-	const pricing = await fetchVegaPricing(baseUrl, key, pricingSignal);
 	return applyVegaPricing([...chat, ...images, ...classifiers], pricing);
 }
 

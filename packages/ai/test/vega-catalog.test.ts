@@ -52,10 +52,20 @@ const decisionListing = [
 	},
 ];
 
-function stubListings(pricingRows?: unknown[]): void {
+function stubListings(pricingRows: unknown[] = []): void {
+	const pricingById = new Map<string, unknown>();
+	for (const row of pricingRows) {
+		const record = row as { id?: unknown };
+		if (typeof record.id === "string") pricingById.set(record.id, row);
+	}
+	const withPricing = (items: Record<string, unknown>[]) =>
+		items.map((item) => ({ ...item, vega_pricing: pricingById.get(item.id as string) ?? null }));
 	vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
 		const url = String(input);
-		if (url.includes("/pricing")) return Response.json({ data: pricingRows ?? [] });
+		if (url.includes("include_pricing=1")) {
+			return Response.json({ data: withPricing([...chatListing, ...imageListing, ...decisionListing]) });
+		}
+		if (url.includes("/pricing")) return Response.json({ data: pricingRows });
 		if (url.includes("output_modalities=image")) return Response.json({ data: imageListing });
 		if (url.includes("output_modalities=decisions")) return Response.json({ data: decisionListing });
 		return Response.json({ data: chatListing });
@@ -81,16 +91,17 @@ describe("vega catalog refresh", () => {
 	it("caps MiniMax M4's advertised output and exposes its mandatory reasoning levels", async () => {
 		vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
 			Response.json({
-				data: String(input).includes("output_modalities=")
-					? []
-					: [
-							{
-								...base,
-								id: "minimax/minimax-m4",
-								top_provider: { context_length: 1_000_000, max_completion_tokens: 524_288 },
-								supported_parameters: ["tools"],
-							},
-						],
+				data:
+					String(input).includes("output_modalities=text,image,decisions") || String(input).endsWith("/models")
+						? [
+								{
+									...base,
+									id: "minimax/minimax-m4",
+									top_provider: { context_length: 1_000_000, max_completion_tokens: 524_288 },
+									supported_parameters: ["tools"],
+								},
+							]
+						: [],
 			}),
 		);
 		const provider = vegaProvider();
@@ -199,7 +210,7 @@ describe("vega catalog refresh", () => {
 		expect(classifier?.api).toBe("typesafe-system-one");
 	});
 
-	it("merges /pricing RUB and USD prices into the catalog", async () => {
+	it("merges vega_pricing RUB and USD prices from the combined catalog", async () => {
 		stubListings([
 			{
 				id: "openai/gpt-4.1-mini",
@@ -218,7 +229,7 @@ describe("vega catalog refresh", () => {
 		const gpt = (provider.getAllModels?.() ?? []).find(
 			(model): model is Model<"openai-completions"> => model.id === "openai/gpt-4.1-mini",
 		);
-		// /models base prices are $1/$2 per 1M; /pricing carries the VEGA markup.
+		// /models base prices are $1/$2 per 1M; vega_pricing carries the VEGA markup.
 		expect(gpt?.cost).toMatchObject({
 			input: 1.2,
 			output: 2.4,
@@ -228,39 +239,48 @@ describe("vega catalog refresh", () => {
 			cacheReadRub: 9,
 		});
 		expect(gpt?.cost.cacheWriteRub).toBeUndefined();
-		// Models without a pricing row keep their /models prices.
+		// Models without a tariff keep their /models prices.
 		const legacy = (provider.getAllModels?.() ?? []).find((model) => model.id === "vendor/legacy");
 		expect(legacy?.cost).toMatchObject({ input: 1, output: 2 });
 		expect(legacy?.cost.outputRub).toBeUndefined();
 	});
 
-	it("keeps /models prices when /pricing fails", async () => {
+	it("falls back to the separate listings and /pricing when include_pricing is unsupported", async () => {
 		vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
 			const url = String(input);
-			if (url.includes("/pricing")) return new Response("", { status: 500 });
+			if (url.includes("include_pricing=1")) return new Response("", { status: 404 });
+			if (url.includes("/pricing")) {
+				return Response.json({
+					data: [{ id: "openai/gpt-4.1-mini", prompt_rub_per_1m: 90, completion_rub_per_1m: 180 }],
+				});
+			}
 			if (url.includes("output_modalities=image")) return Response.json({ data: imageListing });
 			if (url.includes("output_modalities=decisions")) return Response.json({ data: decisionListing });
 			return Response.json({ data: chatListing });
 		});
 		const provider = vegaProvider();
 		await provider.refreshModels?.(refreshContext());
-		const gpt = (provider.getAllModels?.() ?? []).find((model) => model.id === "openai/gpt-4.1-mini");
-		expect(gpt?.cost).toMatchObject({ input: 1, output: 2 });
-		expect(gpt?.cost.outputRub).toBeUndefined();
+		const gpt = (provider.getAllModels?.() ?? []).find(
+			(model): model is Model<"openai-completions"> => model.id === "openai/gpt-4.1-mini",
+		);
+		expect(gpt?.cost).toMatchObject({ input: 1, output: 2, inputRub: 90 });
 	});
 
-	it("still lists chat models when the extra listings fail", async () => {
+	it("still lists chat models when the fallback's extra listings and /pricing fail", async () => {
 		vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
 			const url = String(input);
-			if (url.includes("output_modalities=")) return new Response("", { status: 404 });
+			if (url.includes("include_pricing=1")) return new Response("", { status: 404 });
+			if (url.includes("/pricing") || url.includes("output_modalities=")) return new Response("", { status: 500 });
 			return Response.json({ data: chatListing });
 		});
 		const provider = vegaProvider();
 		await provider.refreshModels?.(refreshContext());
-		expect((provider.getAllModels?.() ?? []).map((model) => model.id)).toEqual([
+		const models = provider.getAllModels?.() ?? [];
+		expect(models.map((model) => model.id)).toEqual([
 			"openai/gpt-4.1-mini",
 			"anthropic/claude-sonnet-4",
 			"vendor/legacy",
 		]);
+		expect(models[0]?.cost).toMatchObject({ input: 1, output: 2 });
 	});
 });
