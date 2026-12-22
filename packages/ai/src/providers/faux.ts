@@ -45,7 +45,16 @@ export interface FauxModelDefinition {
 	reasoning?: boolean;
 	input?: ("text" | "image")[];
 	inputLimits?: Model<string>["inputLimits"];
-	cost?: { input: number; output: number; cacheRead: number; cacheWrite: number };
+	cost?: {
+		input: number;
+		output: number;
+		cacheRead: number;
+		cacheWrite: number;
+		inputRub?: number;
+		outputRub?: number;
+		cacheReadRub?: number;
+		cacheWriteRub?: number;
+	};
 	contextWindow?: number;
 	maxTokens?: number;
 	rank?: number;

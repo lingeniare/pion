@@ -52,9 +52,10 @@ const decisionListing = [
 	},
 ];
 
-function stubListings(): void {
+function stubListings(pricingRows?: unknown[]): void {
 	vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
 		const url = String(input);
+		if (url.includes("/pricing")) return Response.json({ data: pricingRows ?? [] });
 		if (url.includes("output_modalities=image")) return Response.json({ data: imageListing });
 		if (url.includes("output_modalities=decisions")) return Response.json({ data: decisionListing });
 		return Response.json({ data: chatListing });
@@ -196,6 +197,56 @@ describe("vega catalog refresh", () => {
 		);
 		expect(classifier?.type).toBe("classifier");
 		expect(classifier?.api).toBe("typesafe-system-one");
+	});
+
+	it("merges /pricing RUB and USD prices into the catalog", async () => {
+		stubListings([
+			{
+				id: "openai/gpt-4.1-mini",
+				prompt_rub_per_1m: 90,
+				completion_rub_per_1m: 180,
+				input_cache_read_rub_per_1m: 9,
+				input_cache_write_rub_per_1m: null,
+				prompt_usd_per_1m: 1.2,
+				completion_usd_per_1m: 2.4,
+				input_cache_read_usd_per_1m: 0.12,
+				input_cache_write_usd_per_1m: null,
+			},
+		]);
+		const provider = vegaProvider();
+		await provider.refreshModels?.(refreshContext());
+		const gpt = (provider.getAllModels?.() ?? []).find(
+			(model): model is Model<"openai-completions"> => model.id === "openai/gpt-4.1-mini",
+		);
+		// /models base prices are $1/$2 per 1M; /pricing carries the VEGA markup.
+		expect(gpt?.cost).toMatchObject({
+			input: 1.2,
+			output: 2.4,
+			cacheRead: 0.12,
+			inputRub: 90,
+			outputRub: 180,
+			cacheReadRub: 9,
+		});
+		expect(gpt?.cost.cacheWriteRub).toBeUndefined();
+		// Models without a pricing row keep their /models prices.
+		const legacy = (provider.getAllModels?.() ?? []).find((model) => model.id === "vendor/legacy");
+		expect(legacy?.cost).toMatchObject({ input: 1, output: 2 });
+		expect(legacy?.cost.outputRub).toBeUndefined();
+	});
+
+	it("keeps /models prices when /pricing fails", async () => {
+		vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+			const url = String(input);
+			if (url.includes("/pricing")) return new Response("", { status: 500 });
+			if (url.includes("output_modalities=image")) return Response.json({ data: imageListing });
+			if (url.includes("output_modalities=decisions")) return Response.json({ data: decisionListing });
+			return Response.json({ data: chatListing });
+		});
+		const provider = vegaProvider();
+		await provider.refreshModels?.(refreshContext());
+		const gpt = (provider.getAllModels?.() ?? []).find((model) => model.id === "openai/gpt-4.1-mini");
+		expect(gpt?.cost).toMatchObject({ input: 1, output: 2 });
+		expect(gpt?.cost.outputRub).toBeUndefined();
 	});
 
 	it("still lists chat models when the extra listings fail", async () => {

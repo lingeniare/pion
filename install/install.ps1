@@ -2190,4 +2190,14 @@ function Invoke-PiInstaller {
   Write-PathRefreshNote
 }
 
-Invoke-PiInstaller
+# A Windows console writes text in its OEM code page by default, which has no
+# Cyrillic, so the installer's Russian text showed as "?". Write UTF-8 for the
+# run and restore the caller's encoding afterwards, since `irm | iex` runs in the
+# user's own session.
+$PiPreviousConsoleEncoding = [Console]::OutputEncoding
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+try {
+  Invoke-PiInstaller
+} finally {
+  [Console]::OutputEncoding = $PiPreviousConsoleEncoding
+}

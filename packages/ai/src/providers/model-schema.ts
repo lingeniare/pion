@@ -77,6 +77,12 @@ export const ModelCostSchema = object({
 			description: "Request-wide pricing tiers. The highest matching input threshold applies to the full request.",
 		}),
 	),
+	// RUB display prices from a gateway that bills in rubles (VEGA /pricing). USD rates above stay the billing rates.
+	inputRub: opt(num({ description: "Input cost in RUB per million tokens, for display." })),
+	outputRub: opt(num({ description: "Output cost in RUB per million tokens, for display." })),
+	cacheReadRub: opt(num({ description: "Cache-read cost in RUB per million tokens, for display." })),
+	cacheWriteRub: opt(num({ description: "Cache-write cost in RUB per million tokens, for display." })),
+	imageOutputRub: opt(num({ description: "Image output cost in RUB per million tokens, for display." })),
 });
 
 const ModelImageResizeProperties = {

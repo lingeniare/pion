@@ -39,6 +39,35 @@ type ModelScope = "all" | "scoped";
 const MAX_VISIBLE = 10;
 
 /**
+ * Output price per 1M tokens in USD, for sorting. RUB and USD rates are never
+ * compared directly: a RUB price is ~100x the USD one, so mixing currencies
+ * would order by currency instead of by price.
+ */
+function outputPricePer1M(model: Model<any>): number | undefined {
+	const usd = model.cost.output;
+	return typeof usd === "number" && Number.isFinite(usd) && usd >= 0 ? usd : undefined;
+}
+
+function formatOutputPrice(model: Model<any>): string | undefined {
+	const rub = model.cost.outputRub;
+	if (typeof rub === "number" && Number.isFinite(rub) && rub >= 0) {
+		return t("modelPicker.outputPriceRub", "Output 1M {price} Р.", { price: formatPrice(rub) });
+	}
+	const usd = model.cost.output;
+	if (typeof usd === "number" && Number.isFinite(usd) && usd > 0) {
+		return t("modelPicker.outputPriceUsd", "Output 1M $" + "{price}", { price: formatPrice(usd) });
+	}
+	return undefined;
+}
+
+function formatPrice(value: number): string {
+	if (value >= 100) return String(Math.round(value));
+	if (value >= 10) return value.toFixed(1).replace(/\.0$/, "");
+	if (value >= 1) return value.toFixed(2).replace(/0$/, "").replace(/\.$/, "");
+	return value.toFixed(3).replace(/0$/, "").replace(/\.$/, "");
+}
+
+/**
  * Component that renders a model selector with search
  */
 export class ModelSelectorComponent extends Container implements Focusable {
@@ -254,7 +283,8 @@ export class ModelSelectorComponent extends Container implements Focusable {
 
 	private sortModels(models: ModelItem[]): ModelItem[] {
 		const sorted = [...models];
-		// Sort: current model first, default model second, then by provider.
+		// Sort: current model first, default model second, then cheapest output first.
+		// Models without a known output price go last, ordered by provider then id.
 		sorted.sort((a, b) => {
 			const aIsCurrent = modelsAreEqual(this.currentModel, a.model);
 			const bIsCurrent = modelsAreEqual(this.currentModel, b.model);
@@ -264,7 +294,13 @@ export class ModelSelectorComponent extends Container implements Focusable {
 			const bIsDefault = this.isDefaultModel(b.model);
 			if (aIsDefault && !bIsDefault) return -1;
 			if (!aIsDefault && bIsDefault) return 1;
-			return a.provider.localeCompare(b.provider);
+			const aPrice = outputPricePer1M(a.model);
+			const bPrice = outputPricePer1M(b.model);
+			if (aPrice !== undefined && bPrice !== undefined && aPrice !== bPrice) return aPrice - bPrice;
+			if (aPrice !== undefined && bPrice === undefined) return -1;
+			if (aPrice === undefined && bPrice !== undefined) return 1;
+			const byProvider = a.provider.localeCompare(b.provider);
+			return byProvider !== 0 ? byProvider : a.id.localeCompare(b.id);
 		});
 		return sorted;
 	}
@@ -361,7 +397,9 @@ export class ModelSelectorComponent extends Container implements Focusable {
 			const nameText = name ? theme.fg("muted", ` (${name})`) : "";
 			const labelText = item.model.label ? theme.fg("muted", ` · ${item.model.label}`) : "";
 			const providerBadge = theme.fg("muted", `[${item.provider}]`);
-			const line = `${cursor}${currentMarker}${modelText}${nameText}${labelText} ${providerBadge}${defaultBadge}`;
+			const price = formatOutputPrice(item.model);
+			const priceText = price ? theme.fg("muted", ` · ${price}`) : "";
+			const line = `${cursor}${currentMarker}${modelText}${nameText}${labelText} ${providerBadge}${priceText}${defaultBadge}`;
 
 			this.listContainer.addChild(new Text(line, 0, 0));
 		}

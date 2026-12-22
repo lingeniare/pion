@@ -98,6 +98,38 @@ describe("model selector", () => {
 		selector.dispose();
 	});
 
+	it("orders models cheapest output first and shows the output price", async () => {
+		harness = await createHarness({
+			models: [
+				{
+					id: "expensive-model",
+					cost: { input: 10, output: 30, cacheRead: 0, cacheWrite: 0, outputRub: 2700 },
+				},
+				{
+					id: "cheap-model",
+					cost: { input: 1, output: 3, cacheRead: 0, cacheWrite: 0, outputRub: 270 },
+				},
+				{ id: "mid-model", cost: { input: 5, output: 15, cacheRead: 0, cacheWrite: 0 } },
+			],
+		});
+		const provider = harness.getModel("cheap-model")!.provider;
+		const selector = new ModelSelectorComponent(
+			createFakeTui(),
+			undefined,
+			harness.session.modelRuntime,
+			[],
+			() => {},
+			() => {},
+		);
+
+		expect(listedRows(selector)).toEqual([
+			`cheap-model [${provider}] · Output 1M 270 Р.`,
+			`mid-model [${provider}] · Output 1M $15`,
+			`expensive-model [${provider}] · Output 1M 2700 Р.`,
+		]);
+		selector.dispose();
+	});
+
 	it("shows model labels and finds models by them", async () => {
 		harness = await createHarness({
 			models: [

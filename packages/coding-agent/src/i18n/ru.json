@@ -299,6 +299,14 @@
 		"en": "  Model Name: {name}",
 		"ru": "  Название модели: {name}"
 	},
+	"modelPicker.outputPriceRub": {
+		"en": "Output 1M {price} Р.",
+		"ru": "Выход 1M {price} Р."
+	},
+	"modelPicker.outputPriceUsd": {
+		"en": "Output 1M ${price}",
+		"ru": "Выход 1M ${price}"
+	},
 	"tools.offline": {
 		"en": "{tool} not found. Offline mode enabled, skipping download.",
 		"ru": "Утилита {tool} не найдена. Загрузка пропущена в автономном режиме."

@@ -5,7 +5,7 @@ import { typesafeSystemOneApi } from "../api/typesafe-system-one.lazy.ts";
 import { envApiKeyAuth, lazyOAuth } from "../auth/helpers.ts";
 import { loadVegaOAuth } from "../auth/oauth/load.ts";
 import { createProvider, type Provider, type RefreshModelsContext } from "../models.ts";
-import type { Api, ClassifierModel, ImageModel, Model, ProviderStreams, StreamOptions } from "../types.ts";
+import type { Api, ClassifierModel, ImageModel, Model, ModelCost, ProviderStreams, StreamOptions } from "../types.ts";
 import {
 	getOpenRouterThinkingLevelMap,
 	type OpenRouterModel,
@@ -15,6 +15,8 @@ import {
 
 const VEGA_BASE_URL = "https://api.vega.chat/api/v1";
 const VEGA_MODELS_TIMEOUT_MS = 15_000;
+const VEGA_PRICING_TIMEOUT_MS = 15_000;
+const VEGA_PRICING_PAGE_SIZE = 200;
 const MINIMAX_M4_MAX_TOKENS = 262_144;
 
 function isMiniMaxM4(id: string): boolean {
@@ -48,6 +50,21 @@ type VegaModelListItem = OpenRouterModel & {
 
 type VegaChatModel = Model<"openai-completions"> | Model<"anthropic-messages">;
 type VegaCatalogModel = VegaChatModel | ImageModel<"openrouter-images"> | ClassifierModel<"typesafe-system-one">;
+
+/** One row of `GET /pricing`: VEGA prices with its markup, in RUB and USD per 1M tokens. */
+interface VegaPricingRow {
+	id?: unknown;
+	prompt_rub_per_1m?: unknown;
+	completion_rub_per_1m?: unknown;
+	image_rub_per_1m?: unknown;
+	input_cache_read_rub_per_1m?: unknown;
+	input_cache_write_rub_per_1m?: unknown;
+	prompt_usd_per_1m?: unknown;
+	completion_usd_per_1m?: unknown;
+	image_usd_per_1m?: unknown;
+	input_cache_read_usd_per_1m?: unknown;
+	input_cache_write_usd_per_1m?: unknown;
+}
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
 	return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
@@ -203,6 +220,96 @@ async function fetchVegaModelList(
 	return body.data;
 }
 
+function vegaPrice(value: unknown): number | undefined {
+	const price = typeof value === "string" ? Number(value) : value;
+	return typeof price === "number" && Number.isFinite(price) && price >= 0 ? price : undefined;
+}
+
+/**
+ * Merge one `/pricing` row into a catalog cost. USD fields replace the `/models`
+ * rates (they carry the VEGA markup); RUB fields are display-only. A missing
+ * field keeps the `/models` value, so a partial row never zeroes a price.
+ */
+function withVegaPricing(cost: ModelCost, row: VegaPricingRow): ModelCost {
+	const inputUsd = vegaPrice(row.prompt_usd_per_1m);
+	const outputUsd = vegaPrice(row.completion_usd_per_1m);
+	const imageUsd = vegaPrice(row.image_usd_per_1m);
+	const cacheReadUsd = vegaPrice(row.input_cache_read_usd_per_1m);
+	const cacheWriteUsd = vegaPrice(row.input_cache_write_usd_per_1m);
+	const inputRub = vegaPrice(row.prompt_rub_per_1m);
+	const outputRub = vegaPrice(row.completion_rub_per_1m);
+	const imageRub = vegaPrice(row.image_rub_per_1m);
+	const cacheReadRub = vegaPrice(row.input_cache_read_rub_per_1m);
+	const cacheWriteRub = vegaPrice(row.input_cache_write_rub_per_1m);
+	if (
+		inputUsd === undefined &&
+		outputUsd === undefined &&
+		imageUsd === undefined &&
+		cacheReadUsd === undefined &&
+		cacheWriteUsd === undefined &&
+		inputRub === undefined &&
+		outputRub === undefined &&
+		imageRub === undefined &&
+		cacheReadRub === undefined &&
+		cacheWriteRub === undefined
+	) {
+		return cost;
+	}
+	return {
+		...cost,
+		...(inputUsd !== undefined ? { input: inputUsd } : {}),
+		...(outputUsd !== undefined ? { output: outputUsd } : {}),
+		...(cacheReadUsd !== undefined ? { cacheRead: cacheReadUsd } : {}),
+		...(cacheWriteUsd !== undefined ? { cacheWrite: cacheWriteUsd } : {}),
+		...(imageUsd !== undefined ? { imageOutput: imageUsd } : {}),
+		...(inputRub !== undefined ? { inputRub } : {}),
+		...(outputRub !== undefined ? { outputRub } : {}),
+		...(cacheReadRub !== undefined ? { cacheReadRub } : {}),
+		...(cacheWriteRub !== undefined ? { cacheWriteRub } : {}),
+		...(imageRub !== undefined ? { imageOutputRub: imageRub } : {}),
+	};
+}
+
+/**
+ * Fetch every `/pricing` page for the key. Visibility follows `/models`
+ * (officevega whitelist included). Best-effort: any failure returns an empty
+ * map and the catalog keeps its `/models` prices.
+ */
+async function fetchVegaPricing(
+	baseUrl: string,
+	key: string,
+	signal: AbortSignal,
+): Promise<Map<string, VegaPricingRow>> {
+	const pricing = new Map<string, VegaPricingRow>();
+	try {
+		for (let page = 1; ; page++) {
+			const response = await fetch(`${baseUrl}/pricing?limit=${VEGA_PRICING_PAGE_SIZE}&page=${page}`, {
+				headers: { accept: "application/json", authorization: `Bearer ${key}` },
+				signal,
+			});
+			if (!response.ok) return new Map();
+			const body = asRecord(await response.json());
+			const rows = body?.data;
+			if (!Array.isArray(rows)) return new Map();
+			for (const entry of rows) {
+				const row = asRecord(entry);
+				if (row && typeof row.id === "string") pricing.set(row.id, row as VegaPricingRow);
+			}
+			if (rows.length < VEGA_PRICING_PAGE_SIZE) return pricing;
+		}
+	} catch {
+		return new Map();
+	}
+}
+
+function applyVegaPricing<T extends VegaCatalogModel>(models: T[], pricing: Map<string, VegaPricingRow>): T[] {
+	if (pricing.size === 0) return models;
+	return models.map((model) => {
+		const row = pricing.get(model.id);
+		return row ? ({ ...model, cost: withVegaPricing(model.cost, row) } as T) : model;
+	});
+}
+
 /**
  * Fetch the key's model listings from `GET /models`. VEGA restricts the response
  * to the whitelist of the key's app (PIVEGA_ALLOWED_MODELS, empty = every text
@@ -245,7 +352,9 @@ async function fetchVegaModels(context: RefreshModelsContext): Promise<readonly 
 		if (typeof item.id !== "string" || !isVegaTextModel(item) || !isVegaToolModel(item)) return [];
 		return [isVegaAnthropicModel(item) ? toVegaAnthropicModel(item, baseUrl) : toVegaCompletionsModel(item, baseUrl)];
 	});
-	return [...chat, ...images, ...classifiers];
+	const pricingSignal = AbortSignal.any([context.signal, AbortSignal.timeout(VEGA_PRICING_TIMEOUT_MS)]);
+	const pricing = await fetchVegaPricing(baseUrl, key, pricingSignal);
+	return applyVegaPricing([...chat, ...images, ...classifiers], pricing);
 }
 
 /** VEGA gateway provider with a persisted, dynamically refreshed model catalog. */
