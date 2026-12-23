@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RefreshModelsContext } from "../src/models.ts";
+import { getModelType, type RefreshModelsContext } from "../src/models.ts";
 import { vegaProvider } from "../src/providers/vega.ts";
 import type { ClassifierModel, ImageModel, Model } from "../src/types.ts";
 import { normalizeContext } from "../src/utils/transcript.ts";
@@ -208,6 +208,39 @@ describe("vega catalog refresh", () => {
 		);
 		expect(classifier?.type).toBe("classifier");
 		expect(classifier?.api).toBe("typesafe-system-one");
+	});
+
+	it("keeps a multi-output model in the chat catalog alongside its image entry", async () => {
+		const auto = {
+			...base,
+			id: "openrouter/auto",
+			name: "Auto Router",
+			supported_parameters: ["tools"],
+			architecture: {
+				modality: "text+image->text+image",
+				input_modalities: ["text", "image"],
+				output_modalities: ["text", "image"],
+			},
+		};
+		vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+			const url = String(input);
+			if (url.includes("output_modalities=image")) return Response.json({ data: [auto] });
+			if (url.includes("output_modalities=decisions")) return Response.json({ data: [] });
+			return Response.json({ data: [auto] });
+		});
+		const provider = vegaProvider();
+		await provider.refreshModels?.(refreshContext());
+		const models = provider.getAllModels?.() ?? [];
+		expect(models.find((model) => model.id === "openrouter/auto" && getModelType(model) === "chat")).toMatchObject({
+			type: "chat",
+			id: "openrouter/auto",
+			input: ["text", "image"],
+		});
+		expect(models.find((model) => model.id === "openrouter/auto" && getModelType(model) === "image")).toMatchObject({
+			type: "image",
+			id: "openrouter/auto",
+			output: ["text", "image"],
+		});
 	});
 
 	it("merges vega_pricing RUB and USD prices from the combined catalog", async () => {

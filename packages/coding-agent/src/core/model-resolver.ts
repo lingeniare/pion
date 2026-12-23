@@ -24,7 +24,7 @@ export const defaultModelPerProvider: Partial<Record<KnownProvider, string>> = {
 	azure: "gpt-6.2-sol",
 	"openai-codex": "gpt-6.2-sol",
 	radius: "deepseek-v4.1-flash",
-	vega: "z-ai/glm-5.3-flash",
+	vega: "openrouter/auto",
 	nvidia: "nvidia/nemotron-3.5-super-vl-120b-a12b",
 	deepseek: "deepseek-v4-pro",
 	google: "gemini-4-argon",
@@ -623,7 +623,13 @@ export async function findInitialModel(options: {
 	async function restore(provider: string, id: string) {
 		if (!modelRuntime.hasConfiguredAuth(provider)) return undefined;
 		const cached = modelRuntime.getModel(provider, id);
-		if (cached || !pending.has(provider)) return cached;
+		if (cached) return cached;
+		if (!pending.has(provider)) {
+			if (process.env.PION_OFFLINE !== undefined) return undefined;
+			const definition = modelRuntime.getProvider(provider);
+			if (!definition?.refreshModels) return undefined;
+			pending.set(provider, definition.name);
+		}
 		await discover(provider);
 		return modelRuntime.getAvailableSnapshot().find((entry) => entry.provider === provider && entry.id === id);
 	}

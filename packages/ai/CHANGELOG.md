@@ -4,6 +4,7 @@
 ### Fixed
 
 - Cap MiniMax M4's VEGA requests at 262,144 output tokens and apply its mandatory reasoning levels when the catalog omits them.
+- Keep VEGA chat models that can output both text and images, such as `openrouter/auto` (Auto Router), in the chat catalog.
 
 ### Added
 

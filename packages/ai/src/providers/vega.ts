@@ -72,15 +72,20 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
 }
 
 /**
- * Keep only text-output chat models: VEGA app keys already restrict the listing
- * to `output_modalities=text`, and the same rule is applied client-side so plain
- * dashboard keys also surface text models only.
+ * Keep chat models that can output text: VEGA app keys already restrict the
+ * listing to text-capable models, and the same rule is applied client-side so
+ * plain dashboard keys also surface text-capable models only. A model that can
+ * output both text and images (such as `openrouter/auto`) stays in both the chat
+ * and image catalogs.
  */
 function isVegaTextModel(model: VegaModelListItem): boolean {
 	const output = model.architecture?.output_modalities;
-	if (Array.isArray(output) && output.length > 0) return output.every((entry) => entry === "text");
+	if (Array.isArray(output) && output.length > 0) return output.includes("text");
 	const modality = model.architecture?.modality;
-	if (typeof modality === "string" && modality.includes("->")) return modality.endsWith("->text");
+	if (typeof modality === "string" && modality.includes("->")) {
+		const outputModalities = modality.split("->").pop()?.split("+");
+		return outputModalities?.includes("text") ?? false;
+	}
 	return true;
 }
 

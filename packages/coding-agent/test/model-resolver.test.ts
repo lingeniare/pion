@@ -705,7 +705,7 @@ describe("default model selection", () => {
 		expect(defaultModelPerProvider["ant-ling"]).toBe("Ling-3.1-flash");
 	});
 
-	test.each([["z-ai/glm-5.3-flash"], ["vendor/other-model"]])("prefers authenticated VEGA model %s", async (id) => {
+	test.each([["openrouter/auto"], ["vendor/other-model"]])("prefers authenticated VEGA model %s", async (id) => {
 		const anthropic = getBuiltinModels("anthropic").find((model) => model.id === defaultModelPerProvider.anthropic)!;
 		const vega = { ...anthropic, provider: "vega", id };
 		const runtime = {
@@ -919,6 +919,47 @@ describe("default model selection", () => {
 
 		expect(result.model?.provider).toBe("vercel-ai-gateway");
 		expect(result.model?.id).toBe("anthropic/claude-opus-4-6");
+	});
+
+	test("findInitialModel refreshes a dynamic provider when its saved default is missing from the cache", async () => {
+		vi.stubEnv("PION_OFFLINE", undefined);
+		const saved: Model<"anthropic-messages"> = {
+			...mockModels[0],
+			provider: "vega",
+			id: "openrouter/auto",
+			name: "Auto Router",
+		};
+		const cached: Model<"anthropic-messages"> = { ...saved, id: "anthropic/claude-opus-5.6" };
+		let refreshed = false;
+		const provider = {
+			id: "vega",
+			name: "VEGA",
+			refreshModels: async () => {},
+		};
+		const runtime = {
+			getProviders: () => [provider],
+			getProvider: (id: string) => (id === "vega" ? provider : undefined),
+			getModel: (providerId: string, modelId: string) =>
+				providerId === "vega" && modelId === cached.id ? cached : undefined,
+			hasConfiguredAuth: (providerId: string) => providerId === "vega",
+			getAvailableSnapshot: () => (refreshed ? [cached, saved] : [cached]),
+			refresh: async () => {
+				refreshed = true;
+				return { aborted: false, errors: new Map() };
+			},
+		} as unknown as Parameters<typeof findInitialModel>[0]["modelRuntime"];
+
+		const result = await findInitialModel({
+			scopedModels: [],
+			isContinuing: false,
+			defaultProvider: "vega",
+			defaultModelId: saved.id,
+			modelRuntime: runtime,
+		});
+
+		expect(refreshed).toBe(true);
+		expect(result.model).toBe(saved);
+		expect(result.fallbackMessage).toBeUndefined();
 	});
 
 	test("findInitialModel ignores an unauthenticated saved default", async () => {

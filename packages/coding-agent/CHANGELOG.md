@@ -4,6 +4,7 @@
 ### Fixed
 
 - Prefer VEGA for new sessions and offer direct VEGA sign-in as the first option in `/login`.
+- Refresh a dynamic provider's catalog when its saved default model is missing from the cached catalog.
 - Translate first-run installer messages, authentication screens, model selection, and response error labels into Russian.
 - Show the VEGA wallet balance in the footer using the active API key.
 
@@ -13,6 +14,7 @@
 
 ### Changed
 
+- Changed the default VEGA model to `openrouter/auto` (Auto Router)
 - Changed the Radius MCP install description
 
 ### Added
