@@ -1,21 +1,14 @@
 # Changelog
 
 ## [Unreleased]
-### Fixed
-
-- Prefer VEGA for new sessions and offer direct VEGA sign-in as the first option in `/login`.
-- Translate first-run installer messages, authentication screens, model selection, and response error labels into Russian.
-- Show the VEGA wallet balance in the footer using the active API key.
-
-### Removed
-
-- Removed the `time-machine` built-in extension and its `/rewind` command. It snapshotted the whole worktree before every prompt and blocked the prompt on that snapshot, which delayed the first response by seconds in large projects and by minutes when the session ran in a home directory
 
 ## [1.11.0] - 2026-12-21
 
 ### New Features
 
 - **VEGA prices and Auto Router**: the VEGA catalog and its client prices (RUB and USD) load in one request, the model selector shows each model's output price per 1M tokens and lists the cheapest first, and `openrouter/auto` (Auto Router) is the default VEGA model. See [VEGA](docs/providers.md#vega).
+- **Russian interface and installers**: the UI, first-run setup, authentication and model selection are localized; the installers default to Russian, and the Windows installer prints UTF-8 instead of `?` for Cyrillic. See [Settings](docs/settings.md).
+- **VEGA by default**: new sessions prefer VEGA, direct VEGA sign-in is the first option in `/login`, and the footer shows the wallet balance. See [VEGA](docs/providers.md#vega).
 - **Decision and image models in `models.json`**: declare them with `"type": "classifier"` or `"type": "image"` on any provider, and adjust built-in ones with `classifierModelOverrides` and `imageModelOverrides`. See [Declare decision and image models](docs/models.md#declare-decision-and-image-models) and [Use decision models](docs/models.md#use-decision-models).
 - **New models**: Claude Opus 5.6 and Claude Sonnet 5.6 on the `anthropic` provider, and Gemini Helium, now the Google AI Ultra plan's default. See [Google AI Ultra plan](docs/subscriptions.md#google-ai-ultra-plan).
 - **Radius picks your default model and shows your billing**: without a session or saved model, Pi uses the model Radius recommends for your account; the footer shows `(sub)` or `(payg)` next to the session cost, and Pi warns when Radius switches to pay-as-you-go credits. See [Radius](docs/providers.md#radius).
@@ -52,7 +45,10 @@
 
 ### Fixed
 
+- Prefer VEGA for new sessions and offer direct VEGA sign-in as the first option in `/login`.
 - Refresh a dynamic provider's catalog when its saved default model is missing from the cached catalog.
+- Translate first-run installer messages, authentication screens, model selection, and response error labels into Russian.
+- Show the VEGA wallet balance in the footer using the active API key.
 - Fixed the Windows PowerShell installer printing Russian text as `?` in consoles that use an OEM code page: it writes UTF-8 for the duration of the install and restores the caller's encoding afterwards.
 - Fixed the thinking level selectors showing token budgets (`high` as ~16k tokens, `xhigh` as ~32k) that most models do not use: adaptive Claude, GPT-5 and Gemini 3 models take an effort level, and budget-based models send 16k tokens for `xhigh` too. The selectors now describe the levels without token counts
 - Fixed the chat giving no sign that earlier messages are gone after a compaction while the session is open: the redrawn chat started at the first kept message, with the summary further down. The top of the chat now shows a box saying the earlier messages were compacted into the summary below and that `/tree` shows the full history. A reopened session already starts with the summary and shows no box
@@ -84,6 +80,10 @@
 - Fixed fullscreen copying the whole transcript twice on every streaming frame ([#13064](https://github.com/earendil-works/pi/pull/13064))
 - Fixed fuzzy model search ranking the wrong model for a model word followed by its version: `opus55` found Claude Sonnet 5.5 before Claude Opus 5.5
 - Fixed fullscreen losing the scroll position when the terminal width changes ([#13255](https://github.com/earendil-works/pi/issues/13255))
+
+### Removed
+
+- Removed the `time-machine` built-in extension and its `/rewind` command. It snapshotted the whole worktree before every prompt and blocked the prompt on that snapshot, which delayed the first response by seconds in large projects and by minutes when the session ran in a home directory
 
 ## [1.10.0] - 2026-12-11
 

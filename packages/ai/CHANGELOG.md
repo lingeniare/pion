@@ -1,9 +1,6 @@
 # Changelog
 
 ## [Unreleased]
-### Fixed
-
-- Cap MiniMax M4's VEGA requests at 262,144 output tokens and apply its mandatory reasoning levels when the catalog omits them.
 
 ## [1.11.0] - 2026-12-21
 
@@ -35,6 +32,7 @@
 
 ### Fixed
 
+- Cap MiniMax M4's VEGA requests at 262,144 output tokens and apply its mandatory reasoning levels when the catalog omits them.
 - Keep VEGA chat models that can output both text and images, such as `openrouter/auto` (Auto Router), in the chat catalog.
 - Fixed Google AI Ultra sign-in and error messages telling users to run pi's `/login`: they now ask to sign in again, and a pasted redirect URL is parsed by the shared `authorizationCodeFromRedirect()`.
 - Fixed Claude Opus 5.6 and Sonnet 5.6 rejecting a whole request when a `strict: "prefer"` tool's schema has a keyword outside JSON Schema, such as OpenAPI's `nullable`: the Anthropic and Bedrock adapters send such tools non-strict and try again, as for Claude's strict tool limits
