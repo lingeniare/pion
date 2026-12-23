@@ -4,17 +4,14 @@
 ### Fixed
 
 - Cap MiniMax M4's VEGA requests at 262,144 output tokens and apply its mandatory reasoning levels when the catalog omits them.
-- Keep VEGA chat models that can output both text and images, such as `openrouter/auto` (Auto Router), in the chat catalog.
-
-### Added
-
-- VEGA catalog refresh now fetches chat, image, and decision models and their client prices in one `GET /models?include_pricing=1&output_modalities=text,image,decisions` request, merging each row's `vega_pricing` (RUB and USD per-1M prices with the VEGA markup) into the model's cost: USD fields replace the `/models` rates, RUB fields (`inputRub`, `outputRub`, `cacheReadRub`, `cacheWriteRub`, `imageOutputRub` on `ModelCost`) are display-only. A gateway without `include_pricing` falls back to the separate listings and `GET /pricing`; a missing `vega_pricing` keeps the `/models` prices
-- Added `@earendil-works/pi-ai/providers/preferred` with `PREFERRED_PROVIDER_IDS`, `isPreferredProvider()` and `compareProviders()` to show preferred providers first, then the rest by name, without loading the model catalog.
 
 ## [1.11.0] - 2026-12-21
 
 ### Added
 
+- VEGA catalog refresh now fetches chat, image, and decision models and their client prices in one `GET /models?include_pricing=1&output_modalities=text,image,decisions` request, merging each row's `vega_pricing` (RUB and USD per-1M prices with the VEGA markup) into the model's cost: USD fields replace the `/models` rates, RUB fields (`inputRub`, `outputRub`, `cacheReadRub`, `cacheWriteRub`, `imageOutputRub` on `ModelCost`) are display-only. A gateway without `include_pricing` falls back to the separate listings and `GET /pricing`; a missing `vega_pricing` keeps the `/models` prices
+- Added optional RUB display prices (`inputRub`, `outputRub`, `cacheReadRub`, `cacheWriteRub`, `imageOutputRub`) to `ModelCost` and the model schema, for gateways such as VEGA that bill in rubles; USD rates remain the billing rates. The `faux` provider's model definitions accept them too.
+- Added `@earendil-works/pi-ai/providers/preferred` with `PREFERRED_PROVIDER_IDS`, `isPreferredProvider()` and `compareProviders()` to show preferred providers first, then the rest by name, without loading the model catalog.
 - Exported `mergeHeaders()`: one set of request headers over another, names compared case-insensitively, as `Models` merges an auth's and a request's headers
 - Added the optional `catchRedirect` member to `AuthInteraction` (types `AuthRedirectRequest`, `AuthRedirectAccepts`, `AuthRedirect`): an app can catch a browser sign-in's redirect itself, for example on its own web server, instead of the flow's loopback callback server; `Models.login` forwards it. The Radius browser sign-in uses it, and also takes the pasted redirect URL and falls back to a free port when its callback port is taken. See [OAuth Providers](README.md#oauth-providers)
 - Added optional `source` to `ModelsStoreEntry`: where a provider fetched a persisted catalog from, for providers whose source can change between runs (Radius stores its gateway's origin). Stores keep it verbatim
@@ -38,6 +35,8 @@
 
 ### Fixed
 
+- Keep VEGA chat models that can output both text and images, such as `openrouter/auto` (Auto Router), in the chat catalog.
+- Fixed Google AI Ultra sign-in and error messages telling users to run pi's `/login`: they now ask to sign in again, and a pasted redirect URL is parsed by the shared `authorizationCodeFromRedirect()`.
 - Fixed Claude Opus 5.6 and Sonnet 5.6 rejecting a whole request when a `strict: "prefer"` tool's schema has a keyword outside JSON Schema, such as OpenAPI's `nullable`: the Anthropic and Bedrock adapters send such tools non-strict and try again, as for Claude's strict tool limits
 - Fixed the `schema_enforcement_failed` stop reason of Claude 5.6 and later failing with "Unhandled stop reason": it is a retryable error, and the session's `strict: "prefer"` tools are sent non-strict from the next request on
 - Fixed Radius credentials being sent to another gateway than the one that issued them (after `PI_RADIUS_GATEWAY` changed, for example): refresh, request auth and the catalog refresh refuse such a credential with "Sign in to Radius again" before sending anything. Credentials without the field, from before, work as before and gain it at their next refresh

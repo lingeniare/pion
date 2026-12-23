@@ -4,7 +4,6 @@
 ### Fixed
 
 - Prefer VEGA for new sessions and offer direct VEGA sign-in as the first option in `/login`.
-- Refresh a dynamic provider's catalog when its saved default model is missing from the cached catalog.
 - Translate first-run installer messages, authentication screens, model selection, and response error labels into Russian.
 - Show the VEGA wallet balance in the footer using the active API key.
 
@@ -12,19 +11,11 @@
 
 - Removed the `time-machine` built-in extension and its `/rewind` command. It snapshotted the whole worktree before every prompt and blocked the prompt on that snapshot, which delayed the first response by seconds in large projects and by minutes when the session ran in a home directory
 
-### Changed
-
-- Changed the default VEGA model to `openrouter/auto` (Auto Router)
-- Changed the Radius MCP install description
-
-### Added
-
-- The model selector shows each model's output price per 1M tokens (`Выход 1M … Р.` in Russian, `Output 1M $…` in English; RUB when the provider reports it, USD otherwise) and lists models cheapest output first by default, after the current and default models
-
 ## [1.11.0] - 2026-12-21
 
 ### New Features
 
+- **VEGA prices and Auto Router**: the VEGA catalog and its client prices (RUB and USD) load in one request, the model selector shows each model's output price per 1M tokens and lists the cheapest first, and `openrouter/auto` (Auto Router) is the default VEGA model. See [VEGA](docs/providers.md#vega).
 - **Decision and image models in `models.json`**: declare them with `"type": "classifier"` or `"type": "image"` on any provider, and adjust built-in ones with `classifierModelOverrides` and `imageModelOverrides`. See [Declare decision and image models](docs/models.md#declare-decision-and-image-models) and [Use decision models](docs/models.md#use-decision-models).
 - **New models**: Claude Opus 5.6 and Claude Sonnet 5.6 on the `anthropic` provider, and Gemini Helium, now the Google AI Ultra plan's default. See [Google AI Ultra plan](docs/subscriptions.md#google-ai-ultra-plan).
 - **Radius picks your default model and shows your billing**: without a session or saved model, Pi uses the model Radius recommends for your account; the footer shows `(sub)` or `(payg)` next to the session cost, and Pi warns when Radius switches to pay-as-you-go credits. See [Radius](docs/providers.md#radius).
@@ -34,6 +25,7 @@
 
 ### Added
 
+- The model selector shows each model's output price per 1M tokens (`Выход 1M … Р.` in Russian, `Output 1M $…` in English; RUB when the provider reports it, USD otherwise) and lists models cheapest output first by default, after the current and default models
 - Added the `markdown.showLinkUrls` setting ("Show link URLs" in `/settings`) to print link targets next to clickable links
 - Added `ModelRuntime.dispose()`, which stops a model runtime's catalog refreshes and auth resolution and resolves when its credential writes in progress have finished. `AgentSessionRuntime` calls it on a model runtime that a session replacement retires; a factory that gives every session the same model runtime keeps it usable, and must not return a retired one again ([#11692](https://github.com/earendil-works/pi/issues/11692))
 - Added decision and image models to `models.json`: entries declare them with `"type": "classifier"` or `"type": "image"` and their own `api`, on any provider. Every built-in decision and image API serves providers without an implementation of their own, as the chat APIs do; a provider's own implementation still wins. An entry on a built-in API of another model type is rejected instead of becoming a broken model. Older pi versions ignore `type` and add such an entry as a chat model ([#12140](https://github.com/earendil-works/pi/issues/12140))
@@ -46,6 +38,8 @@
 
 ### Changed
 
+- Changed the default VEGA model to `openrouter/auto` (Auto Router)
+- Changed the Radius MCP install description
 - `@` file completion in the editor inserts selected files and folders as plain paths, without the `@` ([#12758](https://github.com/earendil-works/pi/issues/12758))
 - The `powershell` tool sets `POWERSHELL_TELEMETRY_OPTOUT=1` unless the environment already sets it: PowerShell 7 (`pwsh`) skips its startup telemetry, which saves ~25 ms of the ~330 ms each `pwsh` command takes to start
 - Extension and resource paths (settings, `--extension`, package manifests) no longer have their Unicode spaces replaced with ASCII spaces, so `my　extension.ts` (U+3000) loads; leading and trailing whitespace is still trimmed as before. The `normalizeUnicodeSpaces` option of the internal path helpers is removed
@@ -58,6 +52,8 @@
 
 ### Fixed
 
+- Refresh a dynamic provider's catalog when its saved default model is missing from the cached catalog.
+- Fixed the Windows PowerShell installer printing Russian text as `?` in consoles that use an OEM code page: it writes UTF-8 for the duration of the install and restores the caller's encoding afterwards.
 - Fixed the thinking level selectors showing token budgets (`high` as ~16k tokens, `xhigh` as ~32k) that most models do not use: adaptive Claude, GPT-5 and Gemini 3 models take an effort level, and budget-based models send 16k tokens for `xhigh` too. The selectors now describe the levels without token counts
 - Fixed the chat giving no sign that earlier messages are gone after a compaction while the session is open: the redrawn chat started at the first kept message, with the summary further down. The top of the chat now shows a box saying the earlier messages were compacted into the summary below and that `/tree` shows the full history. A reopened session already starts with the summary and shows no box
 - Fixed the `powershell` and `bash` tools on Windows looking their shell up before every command, which started `where.exe` (and for Git outside `Program Files` also `git var`) and blocked pi for ~100 to 250 ms each time: they keep the shell found, including a Store (MSIX) `pwsh.exe`, and look again only once its file is gone (a `pwsh` command took ~456 ms, now ~331 ms). Linux and macOS are unchanged
